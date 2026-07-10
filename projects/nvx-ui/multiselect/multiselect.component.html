@@ -1,22 +1,68 @@
-<button type="button" #trigger (click)="toggle()" [disabled]="disabled() || _cvaDisabled()" (blur)="onTouchedCva()" [dir]="t.dir()" [attr.aria-haspopup]="'listbox'" [attr.aria-expanded]="isOpen()" [attr.aria-required]="required() || null" [attr.aria-describedby]="errorId() || null" class="flex items-center gap-1 w-64 min-h-[42px] px-3 py-2 rounded bg-surface text-text border border-border flex-wrap text-start relative" [class.opacity-50]="disabled() || _cvaDisabled()" [class.cursor-not-allowed]="disabled() || _cvaDisabled()" [class.cursor-pointer]="!(disabled() || _cvaDisabled())">
+<button
+  type="button"
+  #trigger
+  (click)="toggle()"
+  [disabled]="disabled() || _cvaDisabled()"
+  (blur)="onTouchedCva()"
+  [dir]="t.dir()"
+  [attr.aria-haspopup]="'listbox'"
+  [attr.aria-expanded]="isOpen()"
+  [attr.aria-required]="required() || null"
+  [attr.aria-describedby]="errorId() || null"
+  class="flex items-center gap-1 w-64 min-h-[42px] px-3 py-2 rounded bg-surface text-text border border-border flex-wrap text-start relative"
+  [class.opacity-50]="disabled() || _cvaDisabled()"
+  [class.cursor-not-allowed]="disabled() || _cvaDisabled()"
+  [class.cursor-pointer]="!(disabled() || _cvaDisabled())"
+>
   @if (selected().length === 0) {
     <span class="opacity-50">{{ selectedLabel() }}</span>
   } @else {
     @for (opt of selected(); track opt.value; let i = $index) {
       @if (i < (config.maxDisplayItems ?? 2)) {
-          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-sm bg-primary/15 text-primary">
-            {{ t.translate(opt.labelAr, opt.labelEn) }}
-            <button type="button" (click)="removeItem(opt, $event)" class="flex opacity-60 hover:opacity-100 transition-opacity" [attr.aria-label]="t.translate('إزالة', 'Remove') + ' ' + t.translate(opt.labelAr, opt.labelEn)">
-              <svg lucideX size="14" aria-hidden="true" />
-            </button>
-          </span>
+        <span
+          class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-sm bg-primary/15 text-primary"
+        >
+          {{ t.translate(opt.labelAr, opt.labelEn) }}
+          <button
+            type="button"
+            (click)="removeItem(opt, $event)"
+            class="flex opacity-60 hover:opacity-100 transition-opacity"
+            [attr.aria-label]="
+              t.translate('إزالة', 'Remove') + ' ' + t.translate(opt.labelAr, opt.labelEn)
+            "
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-x-icon lucide-x"
+            >
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </span>
       }
     }
     @if (selected().length > (config.maxDisplayItems ?? 2)) {
-      <span class="text-sm opacity-50">+{{ selected().length - (config.maxDisplayItems ?? 2) }}</span>
+      <span class="text-sm opacity-50"
+        >+{{ selected().length - (config.maxDisplayItems ?? 2) }}</span
+      >
     }
   }
-  <svg lucideChevronDown size="20" class="transition-transform duration-200 ms-auto" [class.rotate-180]="isOpen()" aria-hidden="true" />
+  <svg
+    lucideChevronDown
+    size="20"
+    class="transition-transform duration-200 ms-auto"
+    [class.rotate-180]="isOpen()"
+    aria-hidden="true"
+  />
 </button>
 
 <ng-template #panel>
@@ -45,7 +91,10 @@
         @if (loading()) {
           @for (_ of skeletonRows; track $index) {
             <li class="px-3 py-2">
-              <div class="skeleton-line h-4 w-full rounded" [style.animation-delay]="$index * 0.1 + 's'"></div>
+              <div
+                class="skeleton-line h-4 w-full rounded"
+                [style.animation-delay]="$index * 0.1 + 's'"
+              ></div>
             </li>
           }
         } @else {
@@ -70,7 +119,11 @@
                     <svg lucideCheck size="14" aria-hidden="true" />
                   }
                 </span>
-                {{ isAllSelected() ? t.translate('إلغاء تحديد الكل', 'Deselect All') : t.translate('تحديد الكل', 'Select All') }}
+                {{
+                  isAllSelected()
+                    ? t.translate('إلغاء تحديد الكل', 'Deselect All')
+                    : t.translate('تحديد الكل', 'Select All')
+                }}
               </button>
             </li>
           }

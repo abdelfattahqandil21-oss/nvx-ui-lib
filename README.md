@@ -8,7 +8,7 @@ Arabic/English Angular component library — Tailwind v4, i18n, dark mode, RTL, 
 npm install nvx-ui
 ```
 
-Auto-installs `@angular/cdk` and `@lucide/angular` (icons).  
+Auto-installs `@angular/cdk` and `@lucide/angular` (icons).
 You also need Tailwind v4:
 
 ```bash
@@ -18,11 +18,13 @@ npm install tailwindcss @tailwindcss/postcss postcss
 ## Quick Setup
 
 ### `angular.json`
+
 ```json
 "builder": "@angular/build:application"
 ```
 
 ### `.postcssrc.json`
+
 ```json
 {
   "plugins": { "@tailwindcss/postcss": {} }
@@ -30,6 +32,7 @@ npm install tailwindcss @tailwindcss/postcss postcss
 ```
 
 ### `src/styles.css`
+
 ```css
 @import "nvx-ui/index.css";
 @import "tailwindcss";
@@ -57,11 +60,13 @@ npm install tailwindcss @tailwindcss/postcss postcss
 No manual `@source` — the library ships it inside `index.css`.
 
 ### `app.config.ts`
+
 ```typescript
 import { ApplicationConfig, provideZonelessChangeDetection } from '@angular/core';
 import { I18N_CONFIG, VIEW_TRANSITION_CONFIG } from 'nvx-ui/core';
 import { MULTISELECT_CONFIG } from 'nvx-ui/multiselect';
 import { DROPDOWN_CONFIG } from 'nvx-ui/dropdown';
+import { AUTOCOMPLETE_CONFIG } from 'nvx-ui/autocomplete';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -71,6 +76,7 @@ export const appConfig: ApplicationConfig = {
     { provide: VIEW_TRANSITION_CONFIG, useValue: { disabled: true } },
     { provide: MULTISELECT_CONFIG, useValue: { maxDisplayItems: 3, searchPlaceholder: 'ابحث...', debounceTime: 200 } },
     { provide: DROPDOWN_CONFIG, useValue: { searchPlaceholder: 'ابحث...', debounceTime: 200 } },
+    { provide: AUTOCOMPLETE_CONFIG, useValue: { noResultsText: 'لا توجد نتائج', debounceTime: 200 } },
   ],
 };
 ```
@@ -82,7 +88,8 @@ export const appConfig: ApplicationConfig = {
 | Entry Point | Import Path | Contents |
 |-------------|-------------|----------|
 | **core** | `nvx-ui/core` | `TranslationService`, `ThemeService`, `ViewTransitionService`, `I18N_CONFIG`, `VIEW_TRANSITION_CONFIG` |
-| **forms** | `nvx-ui/forms` | `CvaBase`, `FormField`, `createForm` |
+| **forms** | `nvx-ui/forms` | `CvaBase`, `FormField`, `createForm`, `FormFieldDirective` |
+| **autocomplete** | `nvx-ui/autocomplete` | `AutocompleteComponent` |
 | **input** | `nvx-ui/input` | `InputComponent`, `CvaBase`, `FormField`, `createForm` |
 | **checkbox** | `nvx-ui/checkbox` | `CheckboxComponent` |
 | **date-input** | `nvx-ui/date-input` | `DateInputComponent` |
@@ -99,13 +106,14 @@ export const appConfig: ApplicationConfig = {
 | **toggle** | `nvx-ui/toggle` | `ToggleComponent` |
 | **main barrel** | `nvx-ui` | All components bundled together (use only for prototyping, not in production) |
 
-> ⚠️ **Do NOT import from the main barrel (`nvx-ui`) AND individual entries in the same app** — component ID collision (NG0912). Pick one style and stick to it.
+> **Do NOT import from the main barrel (`nvx-ui`) AND individual entries in the same app** — component ID collision (NG0912). Pick one style and stick to it.
 
 ---
 
 ## Config Tokens
 
 ### `I18N_CONFIG` (from `nvx-ui/core` or `nvx-ui/lang-toggle`)
+
 ```typescript
 interface I18nConfig {
   defaultLang: 'ar' | 'en';   // default: 'ar'
@@ -114,6 +122,7 @@ interface I18nConfig {
 ```
 
 ### `VIEW_TRANSITION_CONFIG` (from `nvx-ui/core`, `nvx-ui/lang-toggle`, or `nvx-ui/theme-toggle`)
+
 ```typescript
 interface ViewTransitionConfig {
   disabled?: boolean;   // default: false — set to true to disable circle-reveal animation
@@ -121,6 +130,7 @@ interface ViewTransitionConfig {
 ```
 
 ### `DROPDOWN_CONFIG` (from `nvx-ui/dropdown`)
+
 ```typescript
 interface DropdownConfig {
   searchPlaceholder?: string;   // custom search placeholder (falls back to i18n)
@@ -130,12 +140,22 @@ interface DropdownConfig {
 ```
 
 ### `MULTISELECT_CONFIG` (from `nvx-ui/multiselect`)
+
 ```typescript
 interface MultiselectConfig {
   searchPlaceholder?: string;   // custom search placeholder
   noResultsText?: string;        // custom "no results" text
   maxDisplayItems?: number;      // default: 2 — max chips before "+N more"
   debounceTime?: number;         // default: 150
+}
+```
+
+### `AUTOCOMPLETE_CONFIG` (from `nvx-ui/autocomplete`)
+
+```typescript
+interface AutocompleteConfig {
+  noResultsText?: string;   // custom "no results" text (falls back to i18n)
+  debounceTime?: number;     // default: 150
 }
 ```
 
@@ -241,23 +261,39 @@ Import: `FormFieldDirective` from `nvx-ui/forms` (or `nvx-ui/input`).
 
 ## Components
 
+All form components (`app-input`, `app-phone-input`, `app-national-id-input`, `app-textarea`, `app-toggle`, `app-checkbox`, `app-date-input`, `app-file-input`, `app-radio-group`) inherit these **CvaBase** inputs/outputs:
+
+| Input | Type | Default | Description |
+|-------|------|---------|-------------|
+| `label` | `string` | — | Visible label text |
+| `hint` | `string` | — | Helper hint text |
+| `disabled` | `boolean` | `false` | Whether the control is disabled |
+| `withError` | `boolean` | `false` | Show error visual state |
+| `errorId` | `string` | — | ID for `aria-describedby` |
+| `required` | `boolean` | `false` | Whether field is required |
+
+| Output | Type | Description |
+|--------|------|-------------|
+| `blurred` | `void` | Emitted on blur |
+| `focusedChange` | `boolean` | `true` on focus, `false` on blur |
+
+---
+
 ### `<app-input>`
 
 ```html
 <app-input formControlName="name" label="Name" placeholder="Enter name" />
 <app-input type="password" label="Password" showPasswordToggle />
+<app-input label="Email" clearable placeholder="user@example.com" />
 ```
 
 | Input | Type | Default |
 |-------|------|---------|
 | `type` | `'text' \| 'password'` | `'text'` |
-| `label` | `string` | — |
 | `placeholder` | `string` | — |
-| `hint` | `string` | — |
-| `disabled` | `boolean` | `false` |
-| `withError` | `boolean` | `false` |
-| `autocomplete` | `string` | `'on'` |
 | `showPasswordToggle` | `boolean` | `false` |
+| `clearable` | `boolean` | `false` |
+| `autocomplete` | `string` | `'on'` |
 | `class` | `string` | forwarded to native input |
 
 **Slots:** `prefix` (e.g. `$`), `suffix` (e.g. `.00`)
@@ -266,7 +302,7 @@ Import: `FormFieldDirective` from `nvx-ui/forms` (or `nvx-ui/input`).
 
 ### `<app-phone-input>`
 
-Egyptian phone — numeric only, max 11 digits, strips non-digits.  
+Egyptian phone — numeric only, max 11 digits, strips non-digits.
 Validation pattern: `/^01[0125]\d{8}$/`
 
 ```html
@@ -275,16 +311,13 @@ Validation pattern: `/^01[0125]\d{8}$/`
 
 | Input | Type | Default |
 |-------|------|---------|
-| `label` | `string` | — |
 | `placeholder` | `string` | `'01xxxxxxxxx'` |
-| `disabled` | `boolean` | `false` |
-| `withError` | `boolean` | `false` |
 
 ---
 
 ### `<app-national-id-input>`
 
-Egyptian national ID — numeric only, max 14 digits.  
+Egyptian national ID — numeric only, max 14 digits.
 Validation pattern: `/^[23]\d{13}$/` + birth date validation (including leap year).
 
 ```html
@@ -293,10 +326,7 @@ Validation pattern: `/^[23]\d{13}$/` + birth date validation (including leap yea
 
 | Input | Type | Default |
 |-------|------|---------|
-| `label` | `string` | — |
-| `placeholder` | `string` | `'xxxxxxxxxxxxxx'` |
-| `disabled` | `boolean` | `false` |
-| `withError` | `boolean` | `false` |
+| `placeholder` | `string` | `'xxxxxxxxxxxxxxxx'` |
 
 ---
 
@@ -308,11 +338,7 @@ Validation pattern: `/^[23]\d{13}$/` + birth date validation (including leap yea
 
 | Input | Type | Default |
 |-------|------|---------|
-| `label` | `string` | — |
 | `placeholder` | `string` | — |
-| `hint` | `string` | — |
-| `disabled` | `boolean` | `false` |
-| `withError` | `boolean` | `false` |
 | `rows` | `number` | `4` |
 | `resize` | `'none' \| 'vertical' \| 'horizontal' \| 'both'` | `'vertical'` |
 
@@ -324,10 +350,7 @@ Validation pattern: `/^[23]\d{13}$/` + birth date validation (including leap yea
 <app-toggle formControlName="agree" label="Accept terms" />
 ```
 
-| Input | Type | Default |
-|-------|------|---------|
-| `label` | `string` | — |
-| `disabled` | `boolean` | `false` |
+No additional inputs beyond CvaBase.
 
 ---
 
@@ -340,9 +363,6 @@ Validation pattern: `/^[23]\d{13}$/` + birth date validation (including leap yea
 
 | Input | Type | Default |
 |-------|------|---------|
-| `label` | `string` | — |
-| `hint` | `string` | — |
-| `disabled` | `boolean` | `false` |
 | `indeterminate` | `boolean` | `false` |
 
 ---
@@ -356,7 +376,7 @@ Validation pattern: `/^[23]\d{13}$/` + birth date validation (including leap yea
 </app-radio-group>
 ```
 
-**RadioGroup inputs:** `label`, `disabled`
+**RadioGroup inputs:** `label`, `disabled` (plus all CvaBase inputs)
 
 **RadioOption inputs:**
 
@@ -382,10 +402,9 @@ disableWeekends = (date: Date) => date.getDay() === 0 || date.getDay() === 6;
 
 | Input | Type | Default |
 |-------|------|---------|
-| `label` | `string` | — |
 | `placeholder` | `string` | — |
-| `disabled` | `boolean` | `false` |
 | `disabledDate` | `(date: Date) => boolean` | — |
+| `clearable` | `boolean` | `false` |
 
 Value type: `string` (ISO format `YYYY-MM-DD`).
 
@@ -401,10 +420,6 @@ Drag-drop + click, image preview, file validation.
 
 | Input | Type | Default |
 |-------|------|---------|
-| `label` | `string` | — |
-| `hint` | `string` | — |
-| `disabled` | `boolean` | `false` |
-| `withError` | `boolean` | `false` |
 | `accept` | `string` | — |
 
 Value type: `File | null`.
@@ -413,7 +428,7 @@ Value type: `File | null`.
 
 ### `<app-dropdown>`
 
-Searchable select with CDK Overlay, keyboard nav, i18n labels.  
+Searchable select with CDK Overlay, keyboard nav, i18n labels.
 Supports both pre-built options and raw data with transform.
 
 ```typescript
@@ -425,12 +440,10 @@ options: DropdownOption[] = [
 ```
 
 ```html
-<app-dropdown [options]="options" placeholder="Select..." />
-```
+<!-- With pre-built options -->
+<app-dropdown [options]="options" placeholder="Select..." [(value)]="selected" />
 
-With raw data + transform:
-
-```html
+<!-- With raw data + transform -->
 <app-dropdown [data]="users" [transform]="userToOption" />
 ```
 
@@ -449,6 +462,11 @@ userToOption = (user: User): DropdownOption => ({
 | `transform` | `(item) => DropdownOption` | — |
 | `placeholder` | `string` | translates to `"اختر..."`/`"Select..."` |
 | `value` | `any` | — (two-way binding: `[(value)]`) |
+| `disabled` | `boolean` | `false` |
+| `required` | `boolean` | `false` |
+| `clearable` | `boolean` | `false` |
+| `errorId` | `string` | — |
+| `loading` | `boolean` | `false` |
 | `class` | `string` | forwarded to trigger button |
 
 **Output:** `valueChange`
@@ -462,7 +480,55 @@ userToOption = (user: User): DropdownOption => ({
 Checkbox options with chips, "+N more" overflow, search.
 
 ```html
-<app-multiselect [options]="options" />
+<!-- Event binding -->
+<app-multiselect [options]="options" [value]="selectedValues" (valueChange)="onSelectionChange($event)" />
+
+<!-- With raw data + transform -->
+<app-multiselect [data]="items" [transform]="itemToOption" [value]="selectedIds" (valueChange)="selectedIds = $event" />
+
+<!-- With Select All -->
+<app-multiselect [options]="options" [value]="selectedValues" [selectAll]="true" (valueChange)="selectedValues = $event" />
+```
+
+> **Important:** You must pass `[value]` alongside `(valueChange)` so the component's internal effect stays in sync. Without `[value]`, the selection resets on every change detection cycle.
+
+| Input | Type | Default |
+|-------|------|---------|
+| `options` | `DropdownOption[]` | `[]` |
+| `data` | `any[]` | — |
+| `transform` | `(item) => DropdownOption` | — |
+| `value` | `any[]` | `[]` |
+| `disabled` | `boolean` | `false` |
+| `required` | `boolean` | `false` |
+| `errorId` | `string` | — |
+| `selectAll` | `boolean` | `false` |
+| `loading` | `boolean` | `false` |
+
+**Output:** `valueChange` — emits `any[]`
+
+**Config:** `MULTISELECT_CONFIG` — `{ maxDisplayItems, searchPlaceholder?, noResultsText?, debounceTime? }`
+
+---
+
+### `<app-autocomplete>`
+
+Searchable input with CDK Overlay dropdown, keyboard nav, clearable, loading state.
+
+```typescript
+import { type DropdownOption } from 'nvx-ui/autocomplete';
+
+options: DropdownOption[] = [
+  { value: 'eg', labelAr: 'مصر', labelEn: 'Egypt' },
+  { value: 'sa', labelAr: 'السعودية', labelEn: 'Saudi Arabia' },
+];
+```
+
+```html
+<!-- With pre-built options -->
+<app-autocomplete [options]="options" [(value)]="selectedCountry" placeholder="Search country..." />
+
+<!-- With raw data + transform -->
+<app-autocomplete [data]="cities" [transform]="cityToOption" placeholder="Search city..." />
 ```
 
 | Input | Type | Default |
@@ -470,8 +536,18 @@ Checkbox options with chips, "+N more" overflow, search.
 | `options` | `DropdownOption[]` | `[]` |
 | `data` | `any[]` | — |
 | `transform` | `(item) => DropdownOption` | — |
+| `placeholder` | `string` | — |
+| `value` | `any` | — (two-way binding: `[(value)]`) |
+| `disabled` | `boolean` | `false` |
+| `required` | `boolean` | `false` |
+| `clearable` | `boolean` | `false` |
+| `errorId` | `string` | — |
+| `loading` | `boolean` | `false` |
+| `class` | `string` | forwarded to host |
 
-**Config:** `MULTISELECT_CONFIG` — `{ maxDisplayItems, searchPlaceholder?, noResultsText?, debounceTime? }`
+**Output:** `valueChange`
+
+**Config:** `AUTOCOMPLETE_CONFIG` — `{ noResultsText?, debounceTime? }`
 
 ---
 
@@ -529,6 +605,7 @@ import { DateInputComponent } from 'nvx-ui/date-input';
 import { FileInputComponent } from 'nvx-ui/file-input';
 import { DropdownComponent, type DropdownOption } from 'nvx-ui/dropdown';
 import { MultiselectComponent } from 'nvx-ui/multiselect';
+import { AutocompleteComponent } from 'nvx-ui/autocomplete';
 import { LangToggleComponent } from 'nvx-ui/lang-toggle';
 import { ThemeToggleComponent } from 'nvx-ui/theme-toggle';
 import { ErrorMessageComponent } from 'nvx-ui/error-message';
@@ -542,7 +619,7 @@ import { ErrorMessageComponent } from 'nvx-ui/error-message';
     TextareaComponent, ToggleComponent, CheckboxComponent,
     RadioGroupComponent, RadioOptionComponent, DateInputComponent,
     FileInputComponent, DropdownComponent, MultiselectComponent,
-    LangToggleComponent, ThemeToggleComponent,
+    AutocompleteComponent, LangToggleComponent, ThemeToggleComponent,
     ErrorMessageComponent, FormFieldDirective,
   ],
   template: `<!-- see app.html below -->`,
@@ -566,6 +643,16 @@ export class App {
   genders: DropdownOption[] = [
     { value: 'male', labelAr: 'ذكر', labelEn: 'Male' },
     { value: 'female', labelAr: 'أنثى', labelEn: 'Female' },
+  ];
+
+  selectedGender: string = '';
+  selectedCountries: string[] = [];
+  searchCountry: string = '';
+
+  countries: DropdownOption[] = [
+    { value: 'eg', labelAr: 'مصر', labelEn: 'Egypt' },
+    { value: 'sa', labelAr: 'السعودية', labelEn: 'Saudi Arabia' },
+    { value: 'ae', labelAr: 'الإمارات', labelEn: 'UAE' },
   ];
 
   submit(): void {
@@ -635,7 +722,18 @@ export class App {
         [appField]="fields.avatar" />
 
       <app-dropdown [options]="genders"
+        [(value)]="selectedGender"
         [placeholder]="t.translate('اختر...', 'Select...')" />
+
+      <app-multiselect [options]="countries"
+        [value]="selectedCountries"
+        [selectAll]="true"
+        (valueChange)="selectedCountries = $event"
+        [placeholder]="t.translate('اختر الدول...', 'Select countries...')" />
+
+      <app-autocomplete [options]="countries"
+        [(value)]="searchCountry"
+        [placeholder]="t.translate('ابحث عن دولة...', 'Search country...')" />
 
       <pre>{{ fields.group.value | json }}</pre>
 
@@ -665,6 +763,7 @@ export class App {
 | FileInputComponent | `app-file-input` | `File \| null` |
 | DropdownComponent | `app-dropdown` | — |
 | MultiselectComponent | `app-multiselect` | — |
+| AutocompleteComponent | `app-autocomplete` | — |
 | ErrorMessageComponent | `app-error-message` | — |
 | LangToggleComponent | `app-lang-toggle` | — |
 | ThemeToggleComponent | `app-theme-toggle` | — |
@@ -685,3 +784,4 @@ export class App {
 | `VIEW_TRANSITION_CONFIG` | `nvx-ui/core` |
 | `DROPDOWN_CONFIG` | `nvx-ui/dropdown` |
 | `MULTISELECT_CONFIG` | `nvx-ui/multiselect` |
+| `AUTOCOMPLETE_CONFIG` | `nvx-ui/autocomplete` |

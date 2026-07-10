@@ -7,17 +7,21 @@ import {
   signal,
   computed,
   input,
+  output,
   viewChild,
   viewChildren,
+  effect,
+  booleanAttribute,
   AnimationCallbackEvent,
   ChangeDetectionStrategy,
   OnDestroy,
 } from '@angular/core';
 import { Overlay, OverlayRef } from '@angular/cdk/overlay';
 import { TemplatePortal } from '@angular/cdk/portal';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { forwardRef } from '@angular/core';
 import { DropdownOption, DropdownTransform } from '../dropdown/dropdown.types';
-import { MULTISELECT_CONFIG } from './multiselect.tokens';
+import { MULTISELECT_CONFIG, MultiselectConfig } from './multiselect.tokens';
 import { ActiveDescendantKeyManager, Highlightable } from '@angular/cdk/a11y';
 import { TranslationService } from '../../../core/i18n/i18n.service';
 import { Lang } from '../../../core/i18n/i18n.types';
@@ -64,6 +68,13 @@ class MultiselectOptionItem implements Highlightable {
   templateUrl: './multiselect.component.html',
   styleUrl: './multiselect.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => MultiselectComponent),
+      multi: true,
+    },
+  ],
 })
 /** Multiselect component that supports search, keyboard navigation, multiple selection, and overlay-based panel display. */
 export class MultiselectComponent implements OnDestroy {
@@ -88,6 +99,21 @@ export class MultiselectComponent implements OnDestroy {
   transform = input<DropdownTransform<any> | null>(null);
   /** Static list of dropdown options when no data/transform is used. */
   options = input<DropdownOption[]>([]);
+
+  /** The currently selected values (two-way binding via `value`/`valueChange`). */
+  value = input<any[]>([]);
+  /** Emitted when the selection changes. */
+  valueChange = output<any[]>();
+  /** Whether the multiselect is disabled. */
+  disabled = input(false);
+  /** Whether the field is required (sets aria-required). */
+  required = input(false);
+  /** ID of the associated error message element for aria-describedby. */
+  errorId = input<string | undefined>(undefined);
+  /** Whether to show a Select All / Deselect All option at the top of the list. */
+  selectAll = input(false, { transform: booleanAttribute });
+  /** Whether the multiselect is in a loading state — shows skeleton placeholders in the panel. */
+  loading = input(false, { transform: booleanAttribute });
 
   /** Resolved options — either the mapped result of `data` + `transform`, or the static `options` input. */
   readonly effectiveOptions = computed<DropdownOption[]>(() => {
@@ -124,8 +150,24 @@ export class MultiselectComponent implements OnDestroy {
   readonly searchTerm = signal('');
   /** Array of currently selected options. */
   readonly selected = signal<DropdownOption[]>([]);
+  /** Internal disabled state controlled by Angular forms via `setDisabledState`. */
+  readonly _cvaDisabled = signal(false);
   /** Index of the active (focused) option, used for aria-activedescendant. */
   readonly activeIndex = signal<number>(-1);
+
+  /** Callback registered by Angular forms for value changes. */
+  private onChangeCva: (v: any[]) => void = () => {};
+  /** Callback registered by Angular forms for touch events. */
+  private onTouchedCva: () => void = () => {};
+
+  constructor() {
+    effect(() => {
+      const v = this.value();
+      const opts = this.effectiveOptions();
+      const match = opts.filter((o) => v.includes(o.value));
+      this.selected.set(match);
+    });
+  }
 
   /** Display label for the trigger button, showing selected items (up to maxDisplayItems) or a placeholder. */
   readonly selectedLabel = computed(() => {
@@ -155,6 +197,23 @@ export class MultiselectComponent implements OnDestroy {
     return index >= 0 ? `multiselect-option-${index}` : null;
   });
 
+  /** Whether all non-disabled options are currently selected. */
+  readonly isAllSelected = computed(() => {
+    const all = this.effectiveOptions();
+    const selectable = all.filter((o) => !o.disabled);
+    return selectable.length > 0 && selectable.every((o) => this.isSelected(o));
+  });
+
+  /** Toggles selection of all or none of the non-disabled options. */
+  toggleSelectAll(): void {
+    if (this.isAllSelected()) {
+      this.selected.set([]);
+    } else {
+      this.selected.set(this.effectiveOptions().filter((o) => !o.disabled));
+    }
+    this.emitValue();
+  }
+
   /**
    * Checks whether the given option is currently selected.
    * @param option The option to check.
@@ -162,6 +221,39 @@ export class MultiselectComponent implements OnDestroy {
    */
   isSelected(option: DropdownOption): boolean {
     return this.selected().some((o) => o.value === option.value);
+  }
+
+  /** Emits the current selection through `valueChange` and notifies Angular forms. */
+  private emitValue(): void {
+    const values = this.selected().map((o) => o.value);
+    this.valueChange.emit(values);
+    this.onChangeCva(values);
+  }
+
+  /** ControlValueAccessor — writes a value from Angular forms. */
+  writeValue(v: any): void {
+    if (!Array.isArray(v)) {
+      this.selected.set([]);
+      return;
+    }
+    const opts = this.effectiveOptions();
+    const match = opts.filter((o) => v.includes(o.value));
+    this.selected.set(match);
+  }
+
+  /** ControlValueAccessor — registers the change callback. */
+  registerOnChange(fn: any): void {
+    this.onChangeCva = fn;
+  }
+
+  /** ControlValueAccessor — registers the touched callback. */
+  registerOnTouched(fn: any): void {
+    this.onTouchedCva = fn;
+  }
+
+  /** ControlValueAccessor — sets disabled state from Angular forms. */
+  setDisabledState(isDisabled: boolean): void {
+    this._cvaDisabled.set(isDisabled);
   }
 
   /** Toggles the multiselect panel open or closed. */
@@ -268,6 +360,7 @@ export class MultiselectComponent implements OnDestroy {
       const exists = current.some((o) => o.value === option.value);
       return exists ? current.filter((o) => o.value !== option.value) : [...current, option];
     });
+    this.emitValue();
   }
 
   /**
@@ -278,6 +371,7 @@ export class MultiselectComponent implements OnDestroy {
   removeItem(option: DropdownOption, event: MouseEvent): void {
     event.stopPropagation();
     this.selected.update((current) => current.filter((o) => o.value !== option.value));
+    this.emitValue();
   }
 
   /** Initiates the close sequence by hiding panel content, triggering the leave animation. */

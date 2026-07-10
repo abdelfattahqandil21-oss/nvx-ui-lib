@@ -1,11 +1,55 @@
-<button type="button" #trigger (click)="toggle()" [disabled]="disabled() || _cvaDisabled()" (blur)="onTouchedCva()" [dir]="t.dir()" [attr.aria-haspopup]="'listbox'" [attr.aria-expanded]="isOpen()" [attr.aria-required]="required() || null" [attr.aria-describedby]="errorId() || null" [class]="'flex items-center justify-between w-full px-4 py-2 rounded bg-surface text-text border border-border text-start ' + userClass() + (disabled() || _cvaDisabled() ? ' opacity-50 cursor-not-allowed' : ' cursor-pointer')">
-  <span class="text-text" [class.opacity-50]="!selected()" [class.opacity-100]="!!selected()">{{ selectedLabel() }}</span>
+<button
+  type="button"
+  #trigger
+  (click)="toggle()"
+  [disabled]="disabled() || _cvaDisabled()"
+  (blur)="onTouchedCva()"
+  [dir]="t.dir()"
+  [attr.aria-haspopup]="'listbox'"
+  [attr.aria-expanded]="isOpen()"
+  [attr.aria-required]="required() || null"
+  [attr.aria-describedby]="errorId() || null"
+  [class]="
+    'flex items-center justify-between w-full px-4 py-2 rounded bg-surface text-text border border-border text-start ' +
+    userClass() +
+    (disabled() || _cvaDisabled() ? ' opacity-50 cursor-not-allowed' : ' cursor-pointer')
+  "
+>
+  <span class="text-text" [class.opacity-50]="!selected()" [class.opacity-100]="!!selected()">{{
+    selectedLabel()
+  }}</span>
   @if (clearable() && selected()) {
-    <button type="button" (click)="clear($event)" tabindex="-1" class="flex text-text opacity-50 hover:opacity-100 transition-opacity" [attr.aria-label]="t.translate('مسح', 'Clear')">
-      <svg lucideX size="16" aria-hidden="true" />
+    <button
+      type="button"
+      (click)="clear($event)"
+      tabindex="-1"
+      class="flex text-text opacity-50 hover:opacity-100 transition-opacity"
+      [attr.aria-label]="t.translate('مسح', 'Clear')"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        class="lucide lucide-x-icon lucide-x"
+      >
+        <path d="M18 6 6 18" />
+        <path d="m6 6 12 12" />
+      </svg>
     </button>
   }
-  <svg lucideChevronDown size="20" class="transition-transform duration-200 text-text" [class.rotate-180]="isOpen()" aria-hidden="true" />
+  <svg
+    lucideChevronDown
+    size="20"
+    class="transition-transform duration-200 text-text"
+    [class.rotate-180]="isOpen()"
+    aria-hidden="true"
+  />
 </button>
 
 <ng-template #panel>
@@ -33,7 +77,10 @@
         @if (loading()) {
           @for (_ of skeletonRows; track $index) {
             <li class="px-3 py-2">
-              <div class="skeleton-line h-4 w-full rounded" [style.animation-delay]="$index * 0.1 + 's'"></div>
+              <div
+                class="skeleton-line h-4 w-full rounded"
+                [style.animation-delay]="$index * 0.1 + 's'"
+              ></div>
             </li>
           }
         } @else {
