@@ -1,11 +1,13 @@
 export { TranslationService } from './lib/core/i18n/i18n.service';
-export { I18N_CONFIG } from './lib/core/i18n/i18n.tokens';
+export { I18N_CONFIG, DEFAULT_I18N_CONFIG } from './lib/core/i18n/i18n.tokens';
+export type { I18nConfig } from './lib/core/i18n/i18n.tokens';
 export type { Lang, Direction } from './lib/core/i18n/i18n.types';
 
 export { ThemeService } from './lib/core/theme/theme.service';
+export type { Theme } from './lib/core/theme/theme.service';
 
 export { ViewTransitionService } from './lib/core/view-transition/view-transition.service';
-export { VIEW_TRANSITION_CONFIG } from './lib/core/view-transition/view-transition.tokens';
+export { VIEW_TRANSITION_CONFIG, DEFAULT_VIEW_TRANSITION_CONFIG } from './lib/core/view-transition/view-transition.tokens';
 export type { ViewTransitionConfig } from './lib/core/view-transition/view-transition.tokens';
 
 export { DropdownComponent } from './lib/shared/ui/dropdown/dropdown.component';

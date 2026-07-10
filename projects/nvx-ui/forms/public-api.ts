@@ -1,2 +1,1 @@
-export { CvaBase } from './cva-base';
-export { FormField, createForm } from './field';
+export { CvaBase, FormField, createForm } from 'nvx-ui/core';

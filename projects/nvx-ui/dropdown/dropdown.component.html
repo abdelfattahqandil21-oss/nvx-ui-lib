@@ -1,4 +1,4 @@
-<button type="button" #trigger (click)="toggle()" [dir]="t.dir()" [class]="'flex items-center justify-between w-full px-4 py-2 rounded cursor-pointer bg-surface text-text border border-border text-start ' + userClass()">
+<button type="button" #trigger (click)="toggle()" [disabled]="disabled() || _cvaDisabled()" (blur)="onTouchedCva()" [dir]="t.dir()" [class]="'flex items-center justify-between w-full px-4 py-2 rounded bg-surface text-text border border-border text-start ' + userClass() + (disabled() || _cvaDisabled() ? ' opacity-50 cursor-not-allowed' : ' cursor-pointer')">
   <span class="text-text" [class.opacity-50]="!selected()" [class.opacity-100]="!!selected()">{{ selectedLabel() }}</span>
   <svg lucideChevronDown size="20" class="transition-transform duration-200 text-text" [class.rotate-180]="isOpen()" />
 </button>

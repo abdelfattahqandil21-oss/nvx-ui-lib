@@ -26,6 +26,7 @@ export class FormField<V = any> {
   private readonly touchedSig = signal(false);
   private readonly focusedSig = signal(false);
   private readonly statusSig: Signal<string>;
+  private readonly valueSig: Signal<V>;
 
   constructor(
     initialValue: V,
@@ -35,6 +36,7 @@ export class FormField<V = any> {
     this.hint = signal(FormField.extractHint(validators)).asReadonly();
     this.control = new FormControl(initialValue, validators) as FormControl<V>;
     this.statusSig = toSignal(this.control.statusChanges, { initialValue: this.control.status });
+    this.valueSig = toSignal(this.control.valueChanges, { initialValue: this.control.value as V });
 
     const allMessages = { ...DEFAULT_ERRORS, ...customMessages };
 
@@ -46,6 +48,7 @@ export class FormField<V = any> {
     this.showError = computed(() => this.invalid() && this.touched());
 
     this.activeErrors = computed(() => {
+      this.valueSig();
       const result: { ar: string; en: string }[] = [];
       if (this.control.errors) {
         for (const key of Object.keys(this.control.errors)) {

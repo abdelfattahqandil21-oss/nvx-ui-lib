@@ -1,7 +1,7 @@
 import { Component, input, signal, computed, forwardRef, ChangeDetectionStrategy, booleanAttribute } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { LucideEye, LucideEyeOff } from '@lucide/angular';
-import { CvaBase } from './cva-base';
+import { CvaBase } from 'nvx-ui/core';
 
 @Component({
   selector: 'app-input',

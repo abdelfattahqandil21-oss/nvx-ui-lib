@@ -18,7 +18,7 @@ import { Overlay, OverlayRef } from '@angular/cdk/overlay';
 import { TemplatePortal } from '@angular/cdk/portal';
 import { LucideCalendar, LucideChevronLeft, LucideChevronRight } from '@lucide/angular';
 import { TranslationService } from 'nvx-ui/core';
-import { CvaBase } from './cva-base';
+import { CvaBase } from 'nvx-ui/core';
 
 /** Arabic month labels. */
 const MONTHS_AR = [

@@ -1,4 +1,4 @@
-<button type="button" #trigger (click)="toggle()" [dir]="t.dir()" class="flex items-center gap-1 w-64 min-h-[42px] px-3 py-2 rounded cursor-pointer bg-surface text-text border border-border flex-wrap text-start">
+<button type="button" #trigger (click)="toggle()" [disabled]="disabled() || _cvaDisabled()" (blur)="onTouchedCva()" [dir]="t.dir()" class="flex items-center gap-1 w-64 min-h-[42px] px-3 py-2 rounded bg-surface text-text border border-border flex-wrap text-start relative" [class.opacity-50]="disabled() || _cvaDisabled()" [class.cursor-not-allowed]="disabled() || _cvaDisabled()" [class.cursor-pointer]="!(disabled() || _cvaDisabled())">
   @if (selected().length === 0) {
     <span class="opacity-50">{{ selectedLabel() }}</span>
   } @else {

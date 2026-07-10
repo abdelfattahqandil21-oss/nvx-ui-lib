@@ -7,17 +7,20 @@ import {
   signal,
   computed,
   input,
+  output,
   viewChild,
   viewChildren,
+  effect,
+  ChangeDetectorRef,
+  forwardRef,
   AnimationCallbackEvent,
   ChangeDetectionStrategy,
   OnDestroy,
 } from '@angular/core';
 import { Overlay, OverlayRef } from '@angular/cdk/overlay';
 import { TemplatePortal } from '@angular/cdk/portal';
-import { FormsModule } from '@angular/forms';
-import { DropdownOption, DropdownTransform } from './dropdown.types';
-import { MULTISELECT_CONFIG } from './multiselect.tokens';
+import { FormsModule, NG_VALUE_ACCESSOR, ControlValueAccessor } from '@angular/forms';
+import { DropdownOption, DropdownTransform, MULTISELECT_CONFIG } from 'nvx-ui/core';
 import { ActiveDescendantKeyManager, Highlightable } from '@angular/cdk/a11y';
 import { TranslationService, Lang } from 'nvx-ui/core';
 import { LucideChevronDown, LucideCheck, LucideX } from '@lucide/angular';
@@ -63,13 +66,18 @@ class MultiselectOptionItem implements Highlightable {
   templateUrl: './multiselect.component.html',
   styleUrl: './multiselect.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => MultiselectComponent),
+      multi: true,
+    },
+  ],
 })
-/** Multiselect component that supports search, keyboard navigation, multiple selection, and overlay-based panel display. */
-export class MultiselectComponent implements OnDestroy {
-  /** Injected translation service for i18n support. */
+export class MultiselectComponent implements OnDestroy, ControlValueAccessor {
   protected readonly t = inject(TranslationService);
-  /** Injected multiselect configuration. */
   protected readonly config = inject(MULTISELECT_CONFIG);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   /** Placeholder text for the search input, falling back to automatic translation. */
   protected readonly searchPlaceholder = computed(
@@ -87,6 +95,19 @@ export class MultiselectComponent implements OnDestroy {
   transform = input<DropdownTransform<any> | null>(null);
   /** Static list of dropdown options when no data/transform is used. */
   options = input<DropdownOption[]>([]);
+  /** The currently selected values (two-way binding via `value`/`valueChange`). */
+  value = input<any[]>([]);
+  /** Emitted when the selection changes. */
+  valueChange = output<any[]>();
+  /** Whether the multiselect is disabled. */
+  disabled = input(false);
+
+  /** Callback registered by Angular forms for value changes. */
+  protected onChangeCva: (v: any) => void = () => {};
+  /** Callback registered by Angular forms for touch events. */
+  protected onTouchedCva: () => void = () => {};
+  /** Internal disabled state controlled by Angular forms via `setDisabledState`. */
+  protected readonly _cvaDisabled = signal(false);
 
   /** Resolved options — either the mapped result of `data` + `transform`, or the static `options` input. */
   readonly effectiveOptions = computed<DropdownOption[]>(() => {
@@ -154,11 +175,30 @@ export class MultiselectComponent implements OnDestroy {
     return index >= 0 ? `multiselect-option-${index}` : null;
   });
 
-  /**
-   * Checks whether the given option is currently selected.
-   * @param option The option to check.
-   * @returns `true` if the option is selected.
-   */
+  constructor() {
+    effect(() => {
+      const v = this.value();
+      const opts = this.effectiveOptions();
+      const selected = this.selected();
+      const currentValues = selected.map(o => o.value);
+      if (JSON.stringify(v) !== JSON.stringify(currentValues)) {
+        const match = opts.filter(o => v.includes(o.value));
+        if (match.length > 0 || v.length === 0) this.selected.set(match);
+      }
+    });
+  }
+
+  writeValue(v: any): void {
+    if (!Array.isArray(v)) { this.selected.set([]); return; }
+    const opts = this.effectiveOptions();
+    const match = opts.filter(o => v.includes(o.value));
+    this.selected.set(match);
+  }
+
+  registerOnChange(fn: any): void { this.onChangeCva = fn; }
+  registerOnTouched(fn: any): void { this.onTouchedCva = fn; }
+  setDisabledState(isDisabled: boolean): void { this._cvaDisabled.set(isDisabled); }
+
   isSelected(option: DropdownOption): boolean {
     return this.selected().some((o) => o.value === option.value);
   }
@@ -263,10 +303,11 @@ export class MultiselectComponent implements OnDestroy {
    */
   toggleSelect(option: DropdownOption): void {
     if (option.disabled) return;
-    this.selected.update((current) => {
-      const exists = current.some((o) => o.value === option.value);
-      return exists ? current.filter((o) => o.value !== option.value) : [...current, option];
-    });
+    const next = this.selected().some((o) => o.value === option.value)
+      ? this.selected().filter((o) => o.value !== option.value)
+      : [...this.selected(), option];
+    this.selected.set(next);
+    this.emitValue();
   }
 
   /**
@@ -274,15 +315,22 @@ export class MultiselectComponent implements OnDestroy {
    * @param option The option to remove.
    * @param event The mouse event, stopped from propagating.
    */
-  removeItem(option: DropdownOption, event: MouseEvent): void {
-    event.stopPropagation();
-    this.selected.update((current) => current.filter((o) => o.value !== option.value));
+  private emitValue(): void {
+    const values = this.selected().map(o => o.value);
+    this.valueChange.emit(values);
+    this.onChangeCva(values);
   }
 
-  /** Initiates the close sequence by hiding panel content, triggering the leave animation. */
+  removeItem(option: DropdownOption, event: MouseEvent): void {
+    event.stopPropagation();
+    this.selected.set(this.selected().filter((o) => o.value !== option.value));
+    this.emitValue();
+  }
+
   requestClose(): void {
     if (!this.overlayRef || !this.contentVisible()) return;
     this.contentVisible.set(false);
+    this.onTouchedCva();
   }
 
   /**

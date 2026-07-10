@@ -12,6 +12,7 @@ import {
   viewChildren,
   effect,
   ChangeDetectorRef,
+  forwardRef,
   AnimationCallbackEvent,
   ChangeDetectionStrategy,
   QueryList,
@@ -19,9 +20,8 @@ import {
 } from '@angular/core';
 import { Overlay, OverlayRef } from '@angular/cdk/overlay';
 import { TemplatePortal } from '@angular/cdk/portal';
-import { FormsModule } from '@angular/forms';
-import { DropdownOption, DropdownTransform } from './dropdown.types';
-import { DROPDOWN_CONFIG } from './dropdown.tokens';
+import { FormsModule, NG_VALUE_ACCESSOR, ControlValueAccessor } from '@angular/forms';
+import { DropdownOption, DropdownTransform, DROPDOWN_CONFIG } from 'nvx-ui/core';
 
 // كل option في الليستة لازم يطبق الـ interface ده عشان الـ KeyManager يقدر يتنقل بينهم
 import { ActiveDescendantKeyManager, Highlightable } from '@angular/cdk/a11y';
@@ -71,12 +71,25 @@ class DropdownOptionItem implements Highlightable {
   styleUrl: './dropdown.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => DropdownComponent),
+      multi: true,
+    },
+  ],
 })
-/** Dropdown component that supports search, keyboard navigation, and overlay-based panel display. */
-export class DropdownComponent implements OnDestroy {
+export class DropdownComponent implements OnDestroy, ControlValueAccessor {
   /** Injected translation service for i18n support. */
   protected readonly t = inject(TranslationService);
   private readonly cdr = inject(ChangeDetectorRef);
+
+  /** Callback registered by Angular forms for value changes. */
+  protected onChangeCva: (v: any) => void = () => {};
+  /** Callback registered by Angular forms for touch events. */
+  protected onTouchedCva: () => void = () => {};
+  /** Internal disabled state controlled by Angular forms via `setDisabledState`. */
+  protected readonly _cvaDisabled = signal(false);
 
   constructor() {
     effect(() => {
@@ -89,6 +102,17 @@ export class DropdownComponent implements OnDestroy {
       }
     });
   }
+
+  writeValue(v: any): void {
+    const opts = this.effectiveOptions();
+    const match = opts.find(o => o.value === v);
+    if (match) this.selected.set(match);
+  }
+
+  registerOnChange(fn: any): void { this.onChangeCva = fn; }
+  registerOnTouched(fn: any): void { this.onTouchedCva = fn; }
+  setDisabledState(isDisabled: boolean): void { this._cvaDisabled.set(isDisabled); }
+
   /** Placeholder text for the search input, falling back to automatic translation. */
   protected readonly searchPlaceholder = computed(
     () => this.config.searchPlaceholder ?? this.t.translate('بحث...', 'Search...'),
@@ -110,6 +134,8 @@ export class DropdownComponent implements OnDestroy {
   value = input<any>(undefined);
   /** Emitted when a new option is selected. */
   valueChange = output<any>();
+  /** Whether the dropdown is disabled. */
+  disabled = input(false);
   /** Custom CSS classes forwarded to the trigger button. */
   userClass = input<string>('', { alias: 'class' });
 
@@ -292,6 +318,7 @@ export class DropdownComponent implements OnDestroy {
     if (option.disabled) return;
     this.selected.set(option);
     this.valueChange.emit(option.value);
+    this.onChangeCva(option.value);
     this.requestClose();
   }
 
@@ -299,6 +326,7 @@ export class DropdownComponent implements OnDestroy {
   requestClose(): void {
     if (!this.overlayRef || !this.contentVisible()) return;
     this.contentVisible.set(false);
+    this.onTouchedCva();
   }
 
   /**

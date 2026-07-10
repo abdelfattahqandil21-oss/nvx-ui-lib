@@ -1,7 +1,7 @@
 import { Component, input, signal, forwardRef, ChangeDetectionStrategy } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { LucideIdCard } from '@lucide/angular';
-import { CvaBase } from './cva-base';
+import { CvaBase } from 'nvx-ui/core';
 
 @Component({
   selector: 'app-national-id-input',
