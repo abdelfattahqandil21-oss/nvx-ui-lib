@@ -6,5 +6,31 @@
   },
   "newProjectRoot": "projects",
   "projects": {
+    "nvx-ui": {
+      "projectType": "library",
+      "root": "projects/nvx-ui",
+      "sourceRoot": "projects/nvx-ui/src",
+      "prefix": "lib",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:ng-packagr",
+          "configurations": {
+            "production": {
+              "tsConfig": "projects/nvx-ui/tsconfig.lib.prod.json"
+            },
+            "development": {
+              "tsConfig": "projects/nvx-ui/tsconfig.lib.json"
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "test": {
+          "builder": "@angular/build:karma",
+          "options": {
+            "tsConfig": "projects/nvx-ui/tsconfig.spec.json"
+          }
+        }
+      }
+    }
   }
 }

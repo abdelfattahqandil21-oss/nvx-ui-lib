@@ -1,0 +1,31 @@
+
+    <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+      <span
+        class="inline-flex items-center justify-center w-5 h-5 rounded border-2 transition-colors duration-150"
+        [class.bg-primary]="value()"
+        [class.border-primary]="value() || indeterminate()"
+        [class.border-border]="!value() && !indeterminate() && !withError()"
+        [class.border-red-500]="withError() && !value() && !indeterminate()"
+        [class.opacity-40]="disabled()"
+      >
+        @if (value()) {
+          <svg lucideCheck size="14" class="text-white" />
+        } @else if (indeterminate()) {
+          <svg lucideMinus size="14" class="text-white" />
+        }
+      </span>
+
+      <input
+        type="checkbox"
+        class="sr-only"
+        [checked]="value()"
+        [disabled]="disabled()"
+        (change)="onToggle()"
+        (blur)="onBlur()"
+        [attr.aria-label]="label() || 'checkbox'"
+      />
+
+      @if (label()) {
+        <span class="text-sm text-text" [class.opacity-40]="disabled()">{{ label() }}</span>
+      }
+    </label>

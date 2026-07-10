@@ -1,0 +1,174 @@
+    <div class="flex flex-col gap-1">
+      @if (label()) {
+        <label [for]="inputId" class="text-sm font-medium text-text">{{ label() }}</label>
+      }
+
+      <button
+        type="button"
+        #trigger
+        [id]="inputId"
+        class="flex items-center gap-2 px-3 py-2 rounded border bg-surface text-text transition-colors duration-150 cursor-pointer hover:border-primary/50 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+        [class.border-red-500]="withError()"
+        [class.ring-2]="withError()"
+        [class.ring-red-500/20]="withError()"
+        [class.opacity-40]="disabled()"
+        [disabled]="disabled()"
+        (click)="open()"
+        (focus)="onFocus()"
+        (blur)="onBlur()"
+      >
+        <svg lucideCalendar size="16" class="text-text opacity-50 shrink-0" />
+
+        <span class="flex-1 bg-transparent outline-none text-sm">
+          @if (displayText()) {
+            {{ displayText() }}
+          } @else {
+            <span class="opacity-40">{{ placeholder() || t.translate('اختر تاريخ', 'Pick a date') }}</span>
+          }
+        </span>
+      </button>
+
+      @if (hint()) {
+        <p class="text-xs text-text opacity-50">{{ hint() }}</p>
+      }
+    </div>
+
+    <ng-template #panel>
+      @if (isOpen()) {
+      <div
+        animate.enter="panel-enter"
+        (animate.leave)="onPanelLeave($event)"
+        class="bg-surface text-text border border-border rounded-lg p-4 min-w-72 w-full"
+        [dir]="t.dir()"
+      >
+        @switch (viewMode()) {
+          @case ('calendar') {
+            <div class="flex items-center justify-between mb-4">
+              <button type="button" (click)="navPrev()" class="p-1 rounded hover:bg-hover-bg transition-colors">
+                <svg lucideChevronLeft size="18" class="text-text" [class.rotate-180]="t.isRtl()" />
+              </button>
+
+              <div class="flex items-center gap-2 text-sm font-semibold">
+                <button type="button" (click)="showMonthPanel()" class="hover:text-primary transition-colors">
+                  {{ monthName() }}
+                </button>
+                <button type="button" (click)="showYearPanel()" class="hover:text-primary transition-colors">
+                  {{ viewYear() }}
+                </button>
+              </div>
+
+              <button type="button" (click)="navNext()" class="p-1 rounded hover:bg-hover-bg transition-colors">
+                <svg lucideChevronRight size="18" class="text-text" [class.rotate-180]="t.isRtl()" />
+              </button>
+            </div>
+
+            <div class="grid grid-cols-7 gap-1 mb-2">
+              @for (day of dayHeaders(); track $index) {
+                <div class="text-center text-xs font-medium text-text/50 py-1">{{ day }}</div>
+              }
+            </div>
+
+            <div
+              #dayGrid
+              role="grid"
+              tabindex="0"
+              class="grid grid-cols-7 gap-1 mb-3 outline-none"
+              (keydown)="onGridKeydown($event)"
+            >
+              @for (cell of days(); track cell.date.toISOString()) {
+                <button
+                  type="button"
+                  role="gridcell"
+                  class="flex items-center justify-center w-9 h-9 rounded text-sm transition-colors"
+                  [class.text-text]="cell.isCurrentMonth"
+                  [class.text-text/30]="!cell.isCurrentMonth || cell.isDisabled"
+                  [class.bg-primary/20]="cell.isSelected"
+                  [class.font-bold]="cell.isSelected"
+                  [class.bg-hover-bg]="cell.isToday && !cell.isSelected && !cell.isActive"
+                  [class.ring-1]="cell.isToday && !cell.isSelected && !cell.isActive"
+                  [class.ring-primary/60]="cell.isToday && !cell.isSelected && !cell.isActive"
+                  [class.ring-2]="cell.isActive"
+                  [class.ring-primary]="cell.isActive"
+                  [class.hover:bg-hover-bg]="!cell.isDisabled && !cell.isSelected"
+                  [class.cursor-pointer]="!cell.isDisabled"
+                  [class.cursor-default]="cell.isDisabled"
+                  [disabled]="cell.isDisabled"
+                  (click)="selectDate(cell.date)"
+                >
+                  {{ cell.date.getDate() }}
+                </button>
+              }
+            </div>
+
+            <button
+              type="button"
+              (click)="selectToday()"
+              class="w-full py-1.5 rounded text-sm font-medium text-primary hover:bg-hover-bg transition-colors"
+            >
+              {{ t.translate('اليوم', 'Today') }}
+            </button>
+          }
+
+          @case ('month') {
+            <div class="flex items-center justify-between mb-4">
+              <button type="button" (click)="navPrev()" class="p-1 rounded hover:bg-hover-bg transition-colors">
+                <svg lucideChevronLeft size="18" class="text-text" [class.rotate-180]="t.isRtl()" />
+              </button>
+
+              <div class="text-sm font-semibold">
+                {{ viewYear() }}
+              </div>
+
+              <button type="button" (click)="navNext()" class="p-1 rounded hover:bg-hover-bg transition-colors">
+                <svg lucideChevronRight size="18" class="text-text" [class.rotate-180]="t.isRtl()" />
+              </button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 mb-3" (keydown)="onSubKeydown($event)">
+              @for (m of months(); track m.index) {
+                <button
+                  type="button"
+                  (click)="selectMonth(m.index)"
+                  class="py-2 rounded text-sm transition-colors"
+                  [class.bg-primary/20]="m.isCurrent"
+                  [class.hover:bg-hover-bg]="!m.isCurrent"
+                >
+                  {{ m.label }}
+                </button>
+              }
+            </div>
+          }
+
+          @case ('year') {
+            <div class="flex items-center justify-between mb-4">
+              <button type="button" (click)="navPrev()" class="p-1 rounded hover:bg-hover-bg transition-colors">
+                <svg lucideChevronLeft size="18" class="text-text" [class.rotate-180]="t.isRtl()" />
+              </button>
+
+              <div class="text-sm font-semibold">
+                {{ yearRangeLabel() }}
+              </div>
+
+              <button type="button" (click)="navNext()" class="p-1 rounded hover:bg-hover-bg transition-colors">
+                <svg lucideChevronRight size="18" class="text-text" [class.rotate-180]="t.isRtl()" />
+              </button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 mb-3" (keydown)="onSubKeydown($event)">
+              @for (y of years(); track y.year) {
+                <button
+                  type="button"
+                  (click)="selectYear(y.year)"
+                  class="py-2 rounded text-sm transition-colors"
+                  [class.bg-primary/20]="y.isCurrent"
+                  [class.hover:bg-hover-bg]="!y.isCurrent"
+                >
+                  {{ y.year }}
+                </button>
+              }
+            </div>
+          }
+        }
+      </div>
+      }
+    </ng-template>

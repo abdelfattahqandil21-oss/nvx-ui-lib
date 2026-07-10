@@ -1,0 +1,19 @@
+.multiselect-option--active {
+  background: var(--active-bg);
+  color: var(--active-text);
+}
+
+.multiselect-enter {
+  animation: multiselect-in 180ms ease-out;
+}
+
+@keyframes multiselect-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}

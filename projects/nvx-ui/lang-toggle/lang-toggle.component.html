@@ -1,0 +1,12 @@
+<button
+  type="button"
+  (click)="toggle($event)"
+  [attr.title]="t.translate('English', 'العربية')"
+  [attr.aria-label]="t.translate('English', 'العربية')"
+  class="inline-flex items-center justify-center gap-1.5 px-3 h-10 rounded-full border-2 border-primary bg-transparent cursor-pointer transition-all duration-200 hover:bg-primary/15 whitespace-nowrap"
+>
+  <svg lucideLanguages size="16" class="text-primary shrink-0" />
+  <span class="font-[montserrat,Cairo,sans-serif] text-xs font-extrabold text-gray-500 dark:text-gray-300 shrink-0">
+    {{ t.isRtl() ? 'EN' : 'ع' }}
+  </span>
+</button>

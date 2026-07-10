@@ -1,0 +1,335 @@
+import {
+  Component,
+  ElementRef,
+  TemplateRef,
+  ViewContainerRef,
+  inject,
+  signal,
+  computed,
+  input,
+  output,
+  viewChild,
+  viewChildren,
+  effect,
+  ChangeDetectorRef,
+  AnimationCallbackEvent,
+  ChangeDetectionStrategy,
+  QueryList,
+  OnDestroy,
+} from '@angular/core';
+import { Overlay, OverlayRef } from '@angular/cdk/overlay';
+import { TemplatePortal } from '@angular/cdk/portal';
+import { FormsModule } from '@angular/forms';
+import { DropdownOption, DropdownTransform } from './dropdown.types';
+import { DROPDOWN_CONFIG } from './dropdown.tokens';
+
+// كل option في الليستة لازم يطبق الـ interface ده عشان الـ KeyManager يقدر يتنقل بينهم
+import { ActiveDescendantKeyManager, Highlightable } from '@angular/cdk/a11y';
+import { TranslationService } from '../../../core/i18n/i18n.service';
+import { Lang } from '../../../core/i18n/i18n.types';
+import { LucideChevronDown } from '@lucide/angular';
+
+/** كل option في الليستة لازم يطبق الـ interface ده عشان الـ KeyManager يقدر يتنقل بينهم */
+/** Internal item that wraps a {@link DropdownOption} and implements {@link Highlightable} so the CDK ActiveDescendantKeyManager can navigate between options. */
+class DropdownOptionItem implements Highlightable {
+  /** Whether this option is disabled. */
+  disabled: boolean;
+
+  /**
+   * @param element The DOM element for this option.
+   * @param option The dropdown option data.
+   * @param lang The current application language.
+   */
+  constructor(
+    public element: HTMLElement,
+    public option: DropdownOption,
+    private lang: Lang,
+  ) {
+    this.disabled = !!option.disabled;
+  }
+
+  /** Returns the label text in the current language. */
+  getLabel(): string {
+    return this.lang === 'ar' ? this.option.labelAr : this.option.labelEn;
+  }
+
+  /** Applies the active (focused) visual style to the option element. */
+  setActiveStyles(): void {
+    this.element?.classList.add('dropdown-option--active');
+  }
+
+  /** Removes the active visual style from the option element. */
+  setInactiveStyles(): void {
+    this.element?.classList.remove('dropdown-option--active');
+  }
+}
+
+@Component({
+  selector: 'app-dropdown',
+  standalone: true,
+  imports: [FormsModule, LucideChevronDown],
+  templateUrl: './dropdown.component.html',
+  styleUrl: './dropdown.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'block' },
+})
+/** Dropdown component that supports search, keyboard navigation, and overlay-based panel display. */
+export class DropdownComponent implements OnDestroy {
+  /** Injected translation service for i18n support. */
+  protected readonly t = inject(TranslationService);
+  private readonly cdr = inject(ChangeDetectorRef);
+
+  constructor() {
+    effect(() => {
+      const v = this.value();
+      const opts = this.effectiveOptions();
+      const current = this.selected()?.value;
+      if (v !== current) {
+        const match = opts.find(o => o.value === v);
+        if (match) this.selected.set(match);
+      }
+    });
+  }
+  /** Placeholder text for the search input, falling back to automatic translation. */
+  protected readonly searchPlaceholder = computed(
+    () => this.config.searchPlaceholder ?? this.t.translate('بحث...', 'Search...'),
+  );
+
+  /** Text displayed when no search results are found, falling back to automatic translation. */
+  protected readonly noResultsText = computed(
+    () => this.config.noResultsText ?? this.t.translate('لا توجد نتائج', 'No results found'),
+  );
+  /** Raw data array to be transformed into options via the {@link transform} input. */
+  data = input<DropdownOption[] | null>(null);
+  /** Transform function applied to each item in {@link data} to produce {@link DropdownOption}s. */
+  transform = input<DropdownTransform<any> | null>(null);
+  /** Static list of dropdown options when no data/transform is used. */
+  options = input<DropdownOption[]>([]);
+  /** Placeholder text shown when no option is selected. Falls back to translated 'اختر...' / 'Select...'. */
+  placeholder = input<string>();
+  /** The currently selected value (two-way binding via `value`/`valueChange`). */
+  value = input<any>(undefined);
+  /** Emitted when a new option is selected. */
+  valueChange = output<any>();
+  /** Custom CSS classes forwarded to the trigger button. */
+  userClass = input<string>('', { alias: 'class' });
+
+  /** Resolved options — either the mapped result of `data` + `transform`, or the static `options` input. */
+  readonly effectiveOptions = computed<DropdownOption[]>(() => {
+    const raw = this.data();
+    const fn = this.transform();
+    if (raw && fn) return raw.map(fn);
+    return this.options();
+  });
+  /** Reference to the search input element inside the panel. */
+  searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
+
+  /** Reference to the trigger button element that opens the dropdown. */
+  trigger = viewChild.required('trigger', { read: ElementRef<HTMLElement> });
+  /** Reference to the panel template portal. */
+  panelTemplate = viewChild.required<TemplateRef<unknown>>('panel');
+  /** Query list of all option elements in the panel. */
+  optionElements = viewChildren('optionEl', { read: ElementRef<HTMLElement> });
+
+  /** Injected dropdown configuration. */
+  protected readonly config = inject(DROPDOWN_CONFIG);
+  /** CDK Overlay service for creating the dropdown panel overlay. */
+  private readonly overlay = inject(Overlay);
+  /** View container ref used to attach the template portal. */
+  private readonly viewContainerRef = inject(ViewContainerRef);
+
+  /** Reference to the active overlay, or `null` when closed. */
+  private overlayRef: OverlayRef | null = null;
+  /** Keyboard manager for navigating options with arrow keys, or `null` when closed. */
+  private keyManager: ActiveDescendantKeyManager<DropdownOptionItem> | null = null;
+
+  /** Whether the dropdown panel is currently open. */
+  readonly isOpen = signal(false);
+  /** Whether the panel content should be rendered (used for leave animation). */
+  readonly contentVisible = signal(false);
+  /** Current search term entered by the user. */
+  readonly searchTerm = signal('');
+  /** The currently selected option. */
+  readonly selected = signal<DropdownOption | null>(null);
+  /** Index of the active (focused) option, used for aria-activedescendant. // عشان نعرف نحدد الـ aria-activedescendant */
+  readonly activeIndex = signal<number>(-1);
+
+  /** Display label for the trigger button, showing the selected option text or a placeholder. */
+  readonly selectedLabel = computed(() => {
+    const opt = this.selected();
+    if (opt) return this.t.translate(opt.labelAr, opt.labelEn);
+    return this.placeholder() || this.t.translate('اختر...', 'Select...');
+  });
+
+  /** Options filtered by the current search term, matching against both Arabic and English labels. */
+  readonly filteredOptions = computed(() => {
+    const term = this.searchTerm().trim().toLowerCase();
+    const all = this.effectiveOptions();
+    if (!term) return all;
+    return all.filter(
+      (o) => o.labelAr.toLowerCase().includes(term) || o.labelEn.toLowerCase().includes(term),
+    );
+  });
+
+  // الـ id بتاع الـ option المتحدد دلوقتي، عشان نربطه بـ aria-activedescendant
+  /** The `id` of the currently active option, used for `aria-activedescendant` binding. */
+  readonly activeOptionId = computed(() => {
+    const index = this.activeIndex();
+    return index >= 0 ? `dropdown-option-${index}` : null;
+  });
+
+  /** Toggles the dropdown open or closed. */
+  toggle(): void {
+    this.isOpen() ? this.requestClose() : this.open();
+  }
+
+  /** Opens the dropdown panel overlay and sets up keyboard navigation. */
+  open(): void {
+    if (this.overlayRef) return;
+
+    const triggerEl = this.trigger();
+
+    this.overlayRef = this.overlay.create({
+      positionStrategy: this.overlay
+        .position()
+        .flexibleConnectedTo(triggerEl)
+        .withPositions([
+          { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top' },
+        ]),
+      hasBackdrop: true,
+      backdropClass: 'cdk-overlay-transparent-backdrop',
+      scrollStrategy: this.overlay.scrollStrategies.reposition(),
+      width: triggerEl.nativeElement.offsetWidth,
+    });
+
+    const portal = new TemplatePortal(this.panelTemplate(), this.viewContainerRef);
+    this.overlayRef.attach(portal);
+    this.isOpen.set(true);
+    this.contentVisible.set(true);
+
+    this.overlayRef.backdropClick().subscribe(() => this.requestClose());
+
+    // safety net: أي حاجة تفصل الـ overlay من غير ما تمر بـ requestClose، نتأكد إن الـ state اتنضف
+    /** Detachment safety net: ensures state is cleaned up if the overlay is detached without going through {@link requestClose}. */
+    this.overlayRef.detachments().subscribe(() => {
+      this.overlayRef = null;
+      this.isOpen.set(false);
+      this.contentVisible.set(false);
+      this.keyManager = null;
+      this.activeIndex.set(-1);
+      this.searchTerm.set('');
+    });
+
+    // force change detection so panel content renders & optionElements populate before keyManager setup
+    this.cdr.detectChanges();
+    this.setupKeyManager();
+    this.searchInput()?.nativeElement.focus();
+  }
+
+  /** Initializes the {@link ActiveDescendantKeyManager} for keyboard navigation through the filtered options. */
+  private setupKeyManager(): void {
+    const currentLang = this.t.currentLang();
+    const filtered = this.filteredOptions();
+    const items = filtered.map(
+      (option, i) => new DropdownOptionItem(this.optionElements()[i]?.nativeElement, option, currentLang),
+    );
+
+    this.keyManager = new ActiveDescendantKeyManager(items).withWrap();
+
+    this.keyManager.change.subscribe((index) => {
+      this.activeIndex.set(index);
+    });
+
+    const selected = this.selected();
+    if (selected) {
+      const idx = filtered.findIndex((o) => o.value === selected.value);
+      if (idx >= 0) {
+        this.keyManager.setActiveItem(idx);
+        this.activeIndex.set(idx);
+      }
+    }
+  }
+
+  /**
+   * Handles keyboard events on the search input for navigation and selection.
+   * @param event The keyboard event.
+   */
+  onSearchKeydown(event: KeyboardEvent): void {
+    if (!this.keyManager) return;
+
+    switch (event.key) {
+      case 'ArrowDown':
+        event.preventDefault();
+        this.keyManager.setNextItemActive();
+        break;
+      case 'ArrowUp':
+        event.preventDefault();
+        this.keyManager.setPreviousItemActive();
+        break;
+      case 'Enter': {
+        event.preventDefault();
+        const activeItem = this.keyManager.activeItem;
+        if (activeItem) this.select(activeItem.option);
+        break;
+      }
+      case 'Escape':
+        event.preventDefault();
+        this.requestClose();
+        break;
+      case 'Tab':
+        // من غير preventDefault - سيبه يكمل سلوكه الطبيعي وينقل الـ focus،
+        // إحنا بس بنقفل الـ dropdown عشان الـ backdrop الشفاف ميفضلش شايل الصفحة
+        /** Without preventDefault — let the Tab key perform its default focus behavior; we only close the dropdown so the transparent backdrop doesn't trap the page. */
+        this.requestClose();
+        break;
+    }
+  }
+
+  /**
+   * Selects the given option and closes the dropdown.
+   * @param option The option to select.
+   */
+  select(option: DropdownOption): void {
+    if (option.disabled) return;
+    this.selected.set(option);
+    this.valueChange.emit(option.value);
+    this.requestClose();
+  }
+
+  /** Initiates the close sequence by hiding panel content, triggering the leave animation. */
+  requestClose(): void {
+    if (!this.overlayRef || !this.contentVisible()) return;
+    this.contentVisible.set(false);
+  }
+
+  /**
+   * Handles the leave animation end event: runs an exit animation, then tears down the overlay and resets state.
+   * @param event The animation callback event.
+   */
+  ngOnDestroy(): void {
+    this.overlayRef?.dispose();
+    this.overlayRef = null;
+  }
+
+  onLeaveAnimation(event: AnimationCallbackEvent): void {
+    const el = event.target as HTMLElement;
+
+    const animation = el.animate(
+      [
+        { opacity: 1, transform: 'translateY(0) scale(1)' },
+        { opacity: 0, transform: 'translateY(-8px) scale(0.96)' },
+      ],
+      { duration: 150, easing: 'ease-in', fill: 'forwards' },
+    );
+
+    animation.finished.then(() => {
+      event.animationComplete();
+      this.overlayRef?.dispose();
+      this.overlayRef = null;
+      this.isOpen.set(false);
+      this.searchTerm.set('');
+      this.keyManager = null;
+      this.activeIndex.set(-1);
+    });
+  }
+}

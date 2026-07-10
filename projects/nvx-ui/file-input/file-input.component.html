@@ -1,0 +1,63 @@
+    <div class="flex flex-col gap-1">
+      @if (label()) {
+        <label [for]="inputId" class="text-sm font-medium text-text">{{ label() }}</label>
+      }
+
+      <div
+        class="relative flex flex-col items-center justify-center gap-2 px-4 py-6 rounded border-2 border-dashed transition-colors duration-150 cursor-pointer"
+        [class.border-primary]="dragOver()"
+        [class.border-border]="!dragOver()"
+        [class.border-red-500]="withError()"
+        [class.bg-primary/5]="dragOver()"
+        [class.opacity-40]="disabled()"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave($event)"
+        (drop)="onDrop($event)"
+        (click)="fileInput.click()"
+        (keydown.enter)="fileInput.click()"
+        tabindex="0"
+        role="button"
+        [attr.aria-label]="label()"
+        (focus)="onFocus()"
+        (blur)="onBlur()"
+      >
+        <input
+          #fileInput
+          type="file"
+          [id]="inputId"
+          [accept]="accept()"
+          [disabled]="disabled()"
+          (change)="onFileSelected($event)"
+          class="hidden"
+        />
+
+        @if (previewUrl()) {
+          <img [src]="previewUrl()" class="max-h-32 rounded object-contain" alt="preview" />
+          <p class="text-sm text-text truncate max-w-full">{{ fileName() }}</p>
+          <p class="text-xs text-text opacity-50">{{ fileSize() }}</p>
+          <button
+            type="button"
+            (click)="removeFile($event)"
+            class="absolute top-2 inset-e-2 p-1 rounded-full bg-surface hover:bg-border transition-colors"
+          >
+            <svg lucideX size="14" class="text-text" />
+          </button>
+        } @else {
+          @if (isImageOnly()) {
+            <svg lucideImage size="24" class="text-text opacity-40" />
+          } @else {
+            <svg lucideUpload size="24" class="text-text opacity-40" />
+          }
+          <p class="text-sm text-text opacity-60 text-center">
+            {{ dragOver() ? 'Drop here' : 'Drag & drop or click to browse' }}
+          </p>
+          @if (accept()) {
+            <p class="text-xs text-text opacity-40">Accepted: {{ accept() }}</p>
+          }
+        }
+      </div>
+
+      @if (hint()) {
+        <p class="text-xs text-text opacity-50">{{ hint() }}</p>
+      }
+    </div>

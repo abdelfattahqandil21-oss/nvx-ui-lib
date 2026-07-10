@@ -1,0 +1,78 @@
+<button type="button" #trigger (click)="toggle()" [dir]="t.dir()" class="flex items-center gap-1 w-64 min-h-[42px] px-3 py-2 rounded cursor-pointer bg-surface text-text border border-border flex-wrap text-start">
+  @if (selected().length === 0) {
+    <span class="opacity-50">{{ selectedLabel() }}</span>
+  } @else {
+    @for (opt of selected(); track opt.value; let i = $index) {
+      @if (i < (config.maxDisplayItems ?? 2)) {
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-sm bg-primary/15 text-primary">
+            {{ t.translate(opt.labelAr, opt.labelEn) }}
+            <button type="button" (click)="removeItem(opt, $event)" class="flex opacity-60 hover:opacity-100 transition-opacity">
+              <svg lucideX size="14" />
+            </button>
+          </span>
+      }
+    }
+    @if (selected().length > (config.maxDisplayItems ?? 2)) {
+      <span class="text-sm opacity-50">+{{ selected().length - (config.maxDisplayItems ?? 2) }}</span>
+    }
+  }
+  <svg lucideChevronDown size="20" class="transition-transform duration-200 ms-auto" [class.rotate-180]="isOpen()" />
+</button>
+
+<ng-template #panel>
+  @if (contentVisible()) {
+    <div
+      [dir]="t.dir()"
+      class="w-64 max-h-72 flex flex-col overflow-hidden border border-border rounded bg-surface text-text shadow-lg"
+      animate.enter="multiselect-enter"
+      (animate.leave)="onLeaveAnimation($event)"
+      role="listbox"
+      aria-multiselectable="true"
+    >
+      <input
+        #searchInput
+        type="text"
+        [(ngModel)]="searchTerm"
+        (keydown)="onSearchKeydown($event)"
+        [placeholder]="searchPlaceholder()"
+        [attr.aria-activedescendant]="activeOptionId()"
+        role="combobox"
+        aria-expanded="true"
+        class="px-3 py-2 border-b border-border outline-none bg-transparent text-text placeholder:text-text placeholder:opacity-50"
+      />
+
+      <ul class="overflow-y-auto flex-1">
+        @for (option of filteredOptions(); track option.value; let i = $index) {
+          <li>
+            <button
+              tabindex="-1"
+              type="button"
+              [id]="'multiselect-option-' + i"
+              role="option"
+              [attr.aria-selected]="isSelected(option)"
+              [disabled]="option.disabled"
+              [class.multiselect-option--active]="i === activeIndex()"
+              (click)="toggleSelect(option)"
+              class="w-full text-start px-3 py-2 cursor-pointer bg-transparent border-0 text-text hover:[background:var(--hover-bg)] hover:text-(--hover-text) disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
+            >
+              <span
+                class="inline-flex items-center justify-center w-4 h-4 rounded border text-xs transition-colors"
+                [class.border-border]="!isSelected(option)"
+                [class.bg-primary]="isSelected(option)"
+                [class.text-surface]="isSelected(option)"
+                [class.border-primary]="isSelected(option)"
+              >
+                @if (isSelected(option)) {
+                  <svg lucideCheck size="14" />
+                }
+              </span>
+              {{ t.translate(option.labelAr, option.labelEn) }}
+            </button>
+          </li>
+        } @empty {
+          <li class="px-3 py-2 text-sm text-text opacity-50">{{ noResultsText() }}</li>
+        }
+      </ul>
+    </div>
+  }
+</ng-template>

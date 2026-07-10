@@ -1,0 +1,29 @@
+
+    <label class="inline-flex items-center gap-2 cursor-pointer select-none" [class.opacity-40]="disabled()">
+      <span
+        class="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 transition-colors duration-150"
+        [class.border-primary]="checked()"
+        [class.border-border]="!checked() && !group.withError()"
+        [class.border-red-500]="!checked() && group.withError()"
+      >
+        @if (checked()) {
+          <span class="w-2.5 h-2.5 rounded-full bg-primary"></span>
+        }
+      </span>
+
+      <input
+        type="radio"
+        class="sr-only"
+        [checked]="checked()"
+        [disabled]="disabled()"
+        [name]="group.name"
+        [value]="value()"
+        (change)="onSelect()"
+        (blur)="group.onBlur()"
+        [attr.aria-label]="label() || 'radio'"
+      />
+
+      @if (label()) {
+        <span class="text-sm text-text">{{ label() }}</span>
+      }
+    </label>

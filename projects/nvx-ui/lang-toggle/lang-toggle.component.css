@@ -1,0 +1,25 @@
+.lang-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid var(--color-accent);
+  cursor: pointer;
+  transition: all 200ms ease;
+}
+
+.lang-btn:hover {
+  background: var(--color-accent);
+}
+
+.lang-code {
+  font-family: 'montserrat', 'Cairo', sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--color-primary);
+  transition: color 200ms;
+}
+

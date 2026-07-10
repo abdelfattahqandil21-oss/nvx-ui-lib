@@ -1,0 +1,8 @@
+
+    @if (visible()) {
+      <div animate.enter="error-enter" animate.leave="error-leave">
+        @for (msg of messages(); track idx; let idx = $index) {
+          <p class="text-xs text-red-500">{{ msg }}</p>
+        }
+      </div>
+    }

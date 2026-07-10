@@ -1,0 +1,15 @@
+{
+  "$schema": "../../node_modules/ng-packagr/ng-package.schema.json",
+  "dest": "../../dist/nvx-ui",
+  "lib": {
+    "entryFile": "src/public-api.ts"
+  },
+  "assets": [
+    "./src/lib/styles",
+    "./index.css"
+  ],
+  "allowedNonPeerDependencies": [
+    "@angular/cdk",
+    "@lucide/angular"
+  ]
+}
