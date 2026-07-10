@@ -26,7 +26,7 @@
 - 12 documentation `.md` files created (`docs/ar/` + `docs/en/`, 6 topics each).
 - Root `README.md` rewritten with full usage docs, simplified setup, complete demo section, and entry-point size table.
 - Library published as `nvx-ui@0.1.0` (unscoped) on npm.
-- npm token `[REDACTED]` with all-packages read/write + bypass 2FA.
+- npm token (redacted) with all-packages read/write + bypass 2FA.
 - `index.css` entry point created at library root with `@source "./"; @import "./src/lib/styles/nvx-ui-theme.css"`.
 - Consumer setup simplified: `@import "nvx-ui/index.css"; @import "tailwindcss";`
 - All component bugs fixed (textarea `placeholder() ?? ''`, dropdown scroll strategy `reposition()`, keyManager sync init).
@@ -89,7 +89,7 @@
   html, body, app-root { background:var(--color-surface); color:var(--color-text); }
   ```
 - Project for integration: `D:\transIt Project\refactor\sales-agent-train-bus` (branch `refactor/nvx-ui`).
-- npm token in `C:\Users\abdov\.npmrc`: `[REDACTED]`.
+- npm token stored in `C:\Users\abdov\.npmrc` (redacted).
 - `@custom-variant dark (&:where(.dark, .dark *))` gives `dark:*` utilities **0 specificity** — they cannot override base Tailwind classes. The `.dark { --color-*: ... }` block in global CSS (unlayered) does override `:root { --color-*: ... }` in `@layer theme` because unlayered beats layered at equal specificity (0-1-0).
 - `rootDir` per entry point prevents secondary entry points from importing source files outside their directory. `nvx-ui/core` solves this by being its own entry point that others depend on.
 - Library currently at **v0.5.3** on npm.
