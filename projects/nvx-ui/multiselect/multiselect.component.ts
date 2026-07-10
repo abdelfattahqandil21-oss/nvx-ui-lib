@@ -16,6 +16,7 @@ import {
   AnimationCallbackEvent,
   ChangeDetectionStrategy,
   OnDestroy,
+  booleanAttribute,
 } from '@angular/core';
 import { Overlay, OverlayRef } from '@angular/cdk/overlay';
 import { TemplatePortal } from '@angular/cdk/portal';
@@ -101,6 +102,16 @@ export class MultiselectComponent implements OnDestroy, ControlValueAccessor {
   valueChange = output<any[]>();
   /** Whether the multiselect is disabled. */
   disabled = input(false);
+  /** Whether the field is required (sets aria-required). */
+  required = input(false);
+  /** ID of the associated error message element for aria-describedby. */
+  errorId = input<string>();
+  /** Whether to show a Select All / Deselect All option at the top of the list. */
+  selectAll = input(false, { transform: booleanAttribute });
+  /** Whether the multiselect is in a loading state — shows skeleton placeholders in the panel. */
+  loading = input(false, { transform: booleanAttribute });
+  /** Number of skeleton rows to show while loading. */
+  protected readonly skeletonRows = Array.from({ length: 5 });
 
   /** Callback registered by Angular forms for value changes. */
   protected onChangeCva: (v: any) => void = () => {};
@@ -135,6 +146,8 @@ export class MultiselectComponent implements OnDestroy, ControlValueAccessor {
   private overlayRef: OverlayRef | null = null;
   /** Keyboard manager for navigating options with arrow keys, or `null` when closed. */
   private keyManager: ActiveDescendantKeyManager<MultiselectOptionItem> | null = null;
+  /** Whether the close was triggered by Tab — skip focus return. */
+  private _closedByTab = false;
 
   /** Whether the multiselect panel is currently open. */
   readonly isOpen = signal(false);
@@ -168,6 +181,23 @@ export class MultiselectComponent implements OnDestroy, ControlValueAccessor {
       (o) => o.labelAr.toLowerCase().includes(term) || o.labelEn.toLowerCase().includes(term),
     );
   });
+
+  /** Whether all non-disabled options are currently selected. */
+  readonly isAllSelected = computed(() => {
+    const all = this.effectiveOptions();
+    const selectable = all.filter((o) => !o.disabled);
+    return selectable.length > 0 && selectable.every((o) => this.isSelected(o));
+  });
+
+  /** Toggles selection of all or none of the non-disabled options. */
+  toggleSelectAll(): void {
+    if (this.isAllSelected()) {
+      this.selected.set([]);
+    } else {
+      this.selected.set(this.effectiveOptions().filter((o) => !o.disabled));
+    }
+    this.emitValue();
+  }
 
   /** The `id` of the currently active option, used for `aria-activedescendant` binding. */
   readonly activeOptionId = computed(() => {
@@ -292,6 +322,7 @@ export class MultiselectComponent implements OnDestroy, ControlValueAccessor {
         this.requestClose();
         break;
       case 'Tab':
+        this._closedByTab = true;
         this.requestClose();
         break;
     }
@@ -342,9 +373,33 @@ export class MultiselectComponent implements OnDestroy, ControlValueAccessor {
     this.overlayRef = null;
   }
 
-  onLeaveAnimation(event: AnimationCallbackEvent): void {
-    const el = event.target as HTMLElement;
+  private focusTrigger(): void {
+    if (!this._closedByTab) {
+      this.trigger()?.nativeElement.focus();
+    }
+    this._closedByTab = false;
+  }
 
+  onLeaveAnimation(event: AnimationCallbackEvent): void {
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const cleanup = () => {
+      event.animationComplete();
+      this.overlayRef?.dispose();
+      this.overlayRef = null;
+      this.isOpen.set(false);
+      this.searchTerm.set('');
+      this.keyManager = null;
+      this.activeIndex.set(-1);
+      this.focusTrigger();
+    };
+
+    if (prefersReduced) {
+      cleanup();
+      return;
+    }
+
+    const el = event.target as HTMLElement;
     const animation = el.animate(
       [
         { opacity: 1, transform: 'translateY(0) scale(1)' },
@@ -353,15 +408,7 @@ export class MultiselectComponent implements OnDestroy, ControlValueAccessor {
       { duration: 150, easing: 'ease-in', fill: 'forwards' },
     );
 
-    animation.finished.then(() => {
-      event.animationComplete();
-      this.overlayRef?.dispose();
-      this.overlayRef = null;
-      this.isOpen.set(false);
-      this.searchTerm.set('');
-      this.keyManager = null;
-      this.activeIndex.set(-1);
-    });
+    animation.finished.then(cleanup);
   }
 }
 

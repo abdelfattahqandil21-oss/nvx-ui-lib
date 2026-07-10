@@ -1,11 +1,11 @@
-import { Component, input, signal, computed, forwardRef, ChangeDetectionStrategy, booleanAttribute } from '@angular/core';
+import { Component, input, signal, computed, forwardRef, ChangeDetectionStrategy, booleanAttribute, viewChild, ElementRef, inject } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
-import { LucideEye, LucideEyeOff } from '@lucide/angular';
-import { CvaBase } from 'nvx-ui/core';
+import { LucideEye, LucideEyeOff, LucideX } from '@lucide/angular';
+import { CvaBase, TranslationService } from 'nvx-ui/core';
 
 @Component({
   selector: 'app-input',
-  imports: [LucideEye, LucideEyeOff],
+  imports: [LucideEye, LucideEyeOff, LucideX],
   templateUrl: './input.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [
@@ -17,12 +17,16 @@ import { CvaBase } from 'nvx-ui/core';
   ],
 })
 export class InputComponent extends CvaBase<string> {
+  protected readonly t = inject(TranslationService);
+
   readonly type = input<'text' | 'password'>('text');
   readonly placeholder = input<string>();
   readonly userClass = input<string>('', { alias: 'class' });
   readonly showPasswordToggle = input(false, { transform: booleanAttribute });
+  readonly clearable = input(false, { transform: booleanAttribute });
   readonly autocomplete = input('on');
   readonly inputId = CvaBase.nextId('input');
+  readonly inputEl = viewChild<ElementRef<HTMLInputElement>>('inputEl');
 
   readonly value = signal<string>('');
   readonly touched = signal(false);
@@ -68,6 +72,13 @@ export class InputComponent extends CvaBase<string> {
     super.onBlur();
     this.focusedChange.emit(false);
     this.pushLog('blur');
+  }
+
+  clear(event: MouseEvent): void {
+    event.stopPropagation();
+    this.value.set('');
+    this.onChange('');
+    this.inputEl()?.nativeElement.focus();
   }
 
   togglePassword(event: MouseEvent): void {

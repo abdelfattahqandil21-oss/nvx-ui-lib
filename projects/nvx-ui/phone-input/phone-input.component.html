@@ -10,7 +10,7 @@
         [class.ring-2]="withError()"
         [class.ring-red-500/20]="withError()"
       >
-        <svg lucidePhone size="16" class="text-text opacity-50 shrink-0" />
+        <svg lucidePhone size="16" class="text-text opacity-50 shrink-0" aria-hidden="true" />
 
         <input
           [id]="inputId"
@@ -20,6 +20,9 @@
           [placeholder]="placeholder()"
           [disabled]="disabled()"
           maxlength="11"
+          [attr.aria-invalid]="withError() ? 'true' : null"
+          [attr.aria-required]="required() || null"
+          [attr.aria-describedby]="errorId() || null"
           (input)="onInput($event)"
           (focus)="onFocus()"
           (blur)="onBlur()"

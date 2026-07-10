@@ -12,17 +12,27 @@
     <ng-content select="[slot=prefix]" />
 
     <input
+      #inputEl
       [id]="inputId"
       [type]="effectiveType()"
       [value]="value()"
       [placeholder]="placeholder()"
       [disabled]="disabled()"
       [attr.autocomplete]="autocomplete()"
+      [attr.aria-invalid]="withError() ? 'true' : null"
+      [attr.aria-required]="required() || null"
+      [attr.aria-describedby]="errorId() || null"
       (input)="onInput($event)"
       (focus)="onFocus()"
       (blur)="onBlur()"
       class="flex-1 bg-transparent outline-none placeholder:text-text placeholder:opacity-40 text-text disabled:opacity-40"
     />
+
+    @if (clearable() && value()) {
+      <button type="button" (click)="clear($event)" tabindex="-1" class="flex text-text opacity-50 hover:opacity-100 transition-opacity" [attr.aria-label]="t.translate('مسح', 'Clear')">
+        <svg lucideX size="16" aria-hidden="true" />
+      </button>
+    }
 
     @if (type() === 'password' && showPasswordToggle()) {
       <button
@@ -33,9 +43,9 @@
         [attr.aria-label]="passwordVisible() ? 'Hide password' : 'Show password'"
       >
         @if (passwordVisible()) {
-          <svg lucideEyeOff size="18" />
+          <svg lucideEyeOff size="18" aria-hidden="true" />
         } @else {
-          <svg lucideEye size="18" />
+          <svg lucideEye size="18" aria-hidden="true" />
         }
       </button>
     }

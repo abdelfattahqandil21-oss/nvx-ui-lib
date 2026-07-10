@@ -18,6 +18,9 @@
         tabindex="0"
         role="button"
         [attr.aria-label]="label()"
+        [attr.aria-invalid]="withError() ? 'true' : null"
+        [attr.aria-required]="required() || null"
+        [attr.aria-describedby]="errorId() || null"
         (focus)="onFocus()"
         (blur)="onBlur()"
       >
@@ -39,14 +42,15 @@
             type="button"
             (click)="removeFile($event)"
             class="absolute top-2 inset-e-2 p-1 rounded-full bg-surface hover:bg-border transition-colors"
+            [attr.aria-label]="t.translate('إزالة الملف', 'Remove file')"
           >
-            <svg lucideX size="14" class="text-text" />
+            <svg lucideX size="14" class="text-text" aria-hidden="true" />
           </button>
         } @else {
           @if (isImageOnly()) {
-            <svg lucideImage size="24" class="text-text opacity-40" />
+            <svg lucideImage size="24" class="text-text opacity-40" aria-hidden="true" />
           } @else {
-            <svg lucideUpload size="24" class="text-text opacity-40" />
+            <svg lucideUpload size="24" class="text-text opacity-40" aria-hidden="true" />
           }
           <p class="text-sm text-text opacity-60 text-center">
             {{ dragOver() ? 'Drop here' : 'Drag & drop or click to browse' }}

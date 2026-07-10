@@ -16,7 +16,7 @@ import {
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { Overlay, OverlayRef } from '@angular/cdk/overlay';
 import { TemplatePortal } from '@angular/cdk/portal';
-import { LucideCalendar, LucideChevronLeft, LucideChevronRight } from '@lucide/angular';
+import { LucideCalendar, LucideChevronLeft, LucideChevronRight, LucideX } from '@lucide/angular';
 import { TranslationService } from 'nvx-ui/core';
 import { CvaBase } from 'nvx-ui/core';
 
@@ -63,7 +63,7 @@ interface DayCell {
 @Component({
   selector: 'app-date-input',
   standalone: true,
-  imports: [LucideCalendar, LucideChevronLeft, LucideChevronRight],
+  imports: [LucideCalendar, LucideChevronLeft, LucideChevronRight, LucideX],
   templateUrl: './date-input.component.html',
   styleUrl: './date-input.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -80,6 +80,9 @@ export class DateInputComponent extends CvaBase<string> implements OnDestroy {
 
   /** Optional function to determine whether a given date is disabled. */
   readonly disabledDate = input<(date: Date) => boolean>();
+
+  /** Whether a clear (X) button is shown to reset the selected date. */
+  readonly clearable = input(false);
 
   /** Auto-generated unique id for the trigger button element. */
   readonly inputId = CvaBase.nextId('date');
@@ -320,6 +323,16 @@ export class DateInputComponent extends CvaBase<string> implements OnDestroy {
   /** Selects today's date. */
   selectToday(): void { this.selectDate(new Date()); }
 
+  /** Clears the selected date. */
+  clear(event: MouseEvent): void {
+    event.stopPropagation();
+    this.selectedDate.set(null);
+    this.value.set('');
+    this.onChange('');
+    this.onTouched();
+    this.trigger().nativeElement.focus();
+  }
+
   /** Opens the date-picker dropdown overlay. */
   open(): void {
     if (this.overlayRef) return;
@@ -446,6 +459,20 @@ export class DateInputComponent extends CvaBase<string> implements OnDestroy {
   }
 
   onPanelLeave(event: AnimationCallbackEvent): void {
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const cleanup = () => {
+      event.animationComplete();
+      this.overlayRef?.dispose();
+      this.overlayRef = null;
+      this.trigger()?.nativeElement.focus();
+    };
+
+    if (prefersReduced) {
+      cleanup();
+      return;
+    }
+
     const el = event.target as HTMLElement;
     const animation = el.animate(
       [
@@ -454,11 +481,7 @@ export class DateInputComponent extends CvaBase<string> implements OnDestroy {
       ],
       { duration: 150, easing: 'ease-in', fill: 'forwards' },
     );
-    animation.finished.then(() => {
-      event.animationComplete();
-      this.overlayRef?.dispose();
-      this.overlayRef = null;
-    });
+    animation.finished.then(cleanup);
   }
 
   /**

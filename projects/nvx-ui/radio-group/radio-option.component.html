@@ -1,5 +1,5 @@
 
-    <label class="inline-flex items-center gap-2 cursor-pointer select-none" [class.opacity-40]="disabled()">
+    <label class="inline-flex items-center gap-2 cursor-pointer select-none focus-within:ring-2 focus-within:ring-primary/40 focus-within:rounded-full" [class.opacity-40]="disabled()">
       <span
         class="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 transition-colors duration-150"
         [class.border-primary]="checked()"
@@ -21,6 +21,9 @@
         (change)="onSelect()"
         (blur)="group.onBlur()"
         [attr.aria-label]="label() || 'radio'"
+        [attr.aria-invalid]="group.withError() ? 'true' : null"
+        [attr.aria-required]="group.required() || null"
+        [attr.aria-describedby]="group.errorId() || null"
       />
 
       @if (label()) {

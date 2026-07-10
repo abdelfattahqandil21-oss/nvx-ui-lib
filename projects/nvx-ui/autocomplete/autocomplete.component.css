@@ -1,0 +1,30 @@
+.autocomplete-option--active {
+  background: var(--active-bg);
+  color: var(--active-text);
+}
+
+.autocomplete-enter {
+  animation: autocomplete-in 180ms ease-out;
+}
+
+@keyframes autocomplete-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.skeleton-line {
+  background: linear-gradient(90deg, var(--skeleton-base, #e5e7eb) 25%, var(--skeleton-shine, #f3f4f6) 50%, var(--skeleton-base, #e5e7eb) 75%);
+  background-size: 200px 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  0% { background-position: -200px 0; }
+  100% { background-position: calc(200px + 100%) 0; }
+}

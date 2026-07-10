@@ -17,6 +17,7 @@ import {
   ChangeDetectionStrategy,
   QueryList,
   OnDestroy,
+  booleanAttribute,
 } from '@angular/core';
 import { Overlay, OverlayRef } from '@angular/cdk/overlay';
 import { TemplatePortal } from '@angular/cdk/portal';
@@ -26,7 +27,7 @@ import { DropdownOption, DropdownTransform, DROPDOWN_CONFIG } from 'nvx-ui/core'
 // كل option في الليستة لازم يطبق الـ interface ده عشان الـ KeyManager يقدر يتنقل بينهم
 import { ActiveDescendantKeyManager, Highlightable } from '@angular/cdk/a11y';
 import { TranslationService, Lang } from 'nvx-ui/core';
-import { LucideChevronDown } from '@lucide/angular';
+import { LucideChevronDown, LucideX } from '@lucide/angular';
 
 /** كل option في الليستة لازم يطبق الـ interface ده عشان الـ KeyManager يقدر يتنقل بينهم */
 /** Internal item that wraps a {@link DropdownOption} and implements {@link Highlightable} so the CDK ActiveDescendantKeyManager can navigate between options. */
@@ -136,8 +137,18 @@ export class DropdownComponent implements OnDestroy, ControlValueAccessor {
   valueChange = output<any>();
   /** Whether the dropdown is disabled. */
   disabled = input(false);
+  /** Whether the field is required (sets aria-required). */
+  required = input(false);
+  /** Whether a clear (X) button is shown to reset the selected value. */
+  clearable = input(false);
+  /** ID of the associated error message element for aria-describedby. */
+  errorId = input<string>();
   /** Custom CSS classes forwarded to the trigger button. */
   userClass = input<string>('', { alias: 'class' });
+  /** Whether the dropdown is in a loading state — shows skeleton placeholders in the panel. */
+  loading = input(false, { transform: booleanAttribute });
+  /** Number of skeleton rows to show while loading. */
+  protected readonly skeletonRows = Array.from({ length: 5 });
 
   /** Resolved options — either the mapped result of `data` + `transform`, or the static `options` input. */
   readonly effectiveOptions = computed<DropdownOption[]>(() => {
@@ -167,6 +178,8 @@ export class DropdownComponent implements OnDestroy, ControlValueAccessor {
   private overlayRef: OverlayRef | null = null;
   /** Keyboard manager for navigating options with arrow keys, or `null` when closed. */
   private keyManager: ActiveDescendantKeyManager<DropdownOptionItem> | null = null;
+  /** Whether the close was triggered by Tab — skip focus return. */
+  private _closedByTab = false;
 
   /** Whether the dropdown panel is currently open. */
   readonly isOpen = signal(false);
@@ -302,9 +315,7 @@ export class DropdownComponent implements OnDestroy, ControlValueAccessor {
         this.requestClose();
         break;
       case 'Tab':
-        // من غير preventDefault - سيبه يكمل سلوكه الطبيعي وينقل الـ focus،
-        // إحنا بس بنقفل الـ dropdown عشان الـ backdrop الشفاف ميفضلش شايل الصفحة
-        /** Without preventDefault — let the Tab key perform its default focus behavior; we only close the dropdown so the transparent backdrop doesn't trap the page. */
+        this._closedByTab = true;
         this.requestClose();
         break;
     }
@@ -320,6 +331,15 @@ export class DropdownComponent implements OnDestroy, ControlValueAccessor {
     this.valueChange.emit(option.value);
     this.onChangeCva(option.value);
     this.requestClose();
+  }
+
+  /** Clears the selected value. */
+  clear(event: MouseEvent): void {
+    event.stopPropagation();
+    this.selected.set(null);
+    this.valueChange.emit(undefined);
+    this.onChangeCva(undefined);
+    this.trigger().nativeElement.focus();
   }
 
   /** Initiates the close sequence by hiding panel content, triggering the leave animation. */
@@ -338,9 +358,33 @@ export class DropdownComponent implements OnDestroy, ControlValueAccessor {
     this.overlayRef = null;
   }
 
-  onLeaveAnimation(event: AnimationCallbackEvent): void {
-    const el = event.target as HTMLElement;
+  private focusTrigger(): void {
+    if (!this._closedByTab) {
+      this.trigger()?.nativeElement.focus();
+    }
+    this._closedByTab = false;
+  }
 
+  onLeaveAnimation(event: AnimationCallbackEvent): void {
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const cleanup = () => {
+      event.animationComplete();
+      this.overlayRef?.dispose();
+      this.overlayRef = null;
+      this.isOpen.set(false);
+      this.searchTerm.set('');
+      this.keyManager = null;
+      this.activeIndex.set(-1);
+      this.focusTrigger();
+    };
+
+    if (prefersReduced) {
+      cleanup();
+      return;
+    }
+
+    const el = event.target as HTMLElement;
     const animation = el.animate(
       [
         { opacity: 1, transform: 'translateY(0) scale(1)' },
@@ -349,15 +393,7 @@ export class DropdownComponent implements OnDestroy, ControlValueAccessor {
       { duration: 150, easing: 'ease-in', fill: 'forwards' },
     );
 
-    animation.finished.then(() => {
-      event.animationComplete();
-      this.overlayRef?.dispose();
-      this.overlayRef = null;
-      this.isOpen.set(false);
-      this.searchTerm.set('');
-      this.keyManager = null;
-      this.activeIndex.set(-1);
-    });
+    animation.finished.then(cleanup);
   }
 }
 

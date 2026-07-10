@@ -1,0 +1,69 @@
+<div #triggerWrapper [dir]="t.dir()" class="relative flex items-center w-full rounded bg-surface text-text border border-border" [class.opacity-50]="disabled() || _cvaDisabled()" [class]="userClass()">
+  <input
+    #inputEl
+    type="text"
+    [value]="displayValue()"
+    (input)="onInput($any($event.target).value)"
+    (focus)="onFocus()"
+    (blur)="onBlur()"
+    (keydown)="onKeydown($event)"
+    [disabled]="disabled() || _cvaDisabled()"
+    [placeholder]="placeholder() || t.translate('اكتب للبحث...', 'Type to search...')"
+    [attr.aria-haspopup]="'listbox'"
+    [attr.aria-expanded]="isOpen()"
+    [attr.aria-required]="required() || null"
+    [attr.aria-describedby]="errorId() || null"
+    [attr.aria-activedescendant]="activeOptionId()"
+    role="combobox"
+    autocomplete="off"
+    class="flex-1 px-4 py-2 bg-transparent border-0 outline-none text-text placeholder:text-text placeholder:opacity-50"
+  />
+  @if (clearable() && (selected() || searchTerm())) {
+    <button type="button" (click)="clear($event)" tabindex="-1" class="flex text-text opacity-50 hover:opacity-100 transition-opacity px-1" [attr.aria-label]="t.translate('مسح', 'Clear')">
+      <svg lucideX size="16" aria-hidden="true" />
+    </button>
+  }
+</div>
+
+<ng-template #panel>
+  @if (contentVisible()) {
+    <div
+      [dir]="t.dir()"
+      class="w-full max-h-72 flex flex-col overflow-hidden border border-border rounded bg-surface text-text shadow-lg"
+      animate.enter="autocomplete-enter"
+      (animate.leave)="onLeaveAnimation($event)"
+      role="listbox"
+    >
+      <ul class="overflow-y-auto flex-1">
+        @if (loading()) {
+          @for (_ of skeletonRows; track $index) {
+            <li class="px-3 py-2">
+              <div class="skeleton-line h-4 w-full rounded" [style.animation-delay]="$index * 0.1 + 's'"></div>
+            </li>
+          }
+        } @else {
+          @for (option of filteredOptions(); track option.value; let i = $index) {
+            <li>
+              <button
+                #optionEl
+                tabindex="-1"
+                type="button"
+                [id]="'autocomplete-option-' + i"
+                role="option"
+                [attr.aria-selected]="option === selected()"
+                [disabled]="option.disabled"
+                [class.autocomplete-option--active]="i === activeIndex()"
+                (click)="select(option)"
+                class="w-full text-start px-3 py-2 cursor-pointer bg-transparent border-0 text-text hover:[background:var(--hover-bg)] hover:text-(--hover-text) disabled:opacity-40 disabled:cursor-not-allowed duration-75 transition-colors"
+              >
+                {{ t.translate(option.labelAr, option.labelEn) }}
+              </button>
+            </li>
+          } @empty {
+            <li class="px-3 py-2 text-sm text-text opacity-50">{{ noResultsText() }}</li>
+          }
+        }
+      </ul>
+    </div>
+  }
+</ng-template>

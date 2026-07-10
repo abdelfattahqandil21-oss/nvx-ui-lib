@@ -1,4 +1,4 @@
-<button type="button" #trigger (click)="toggle()" [disabled]="disabled() || _cvaDisabled()" (blur)="onTouchedCva()" [dir]="t.dir()" class="flex items-center gap-1 w-64 min-h-[42px] px-3 py-2 rounded bg-surface text-text border border-border flex-wrap text-start relative" [class.opacity-50]="disabled() || _cvaDisabled()" [class.cursor-not-allowed]="disabled() || _cvaDisabled()" [class.cursor-pointer]="!(disabled() || _cvaDisabled())">
+<button type="button" #trigger (click)="toggle()" [disabled]="disabled() || _cvaDisabled()" (blur)="onTouchedCva()" [dir]="t.dir()" [attr.aria-haspopup]="'listbox'" [attr.aria-expanded]="isOpen()" [attr.aria-required]="required() || null" [attr.aria-describedby]="errorId() || null" class="flex items-center gap-1 w-64 min-h-[42px] px-3 py-2 rounded bg-surface text-text border border-border flex-wrap text-start relative" [class.opacity-50]="disabled() || _cvaDisabled()" [class.cursor-not-allowed]="disabled() || _cvaDisabled()" [class.cursor-pointer]="!(disabled() || _cvaDisabled())">
   @if (selected().length === 0) {
     <span class="opacity-50">{{ selectedLabel() }}</span>
   } @else {
@@ -6,8 +6,8 @@
       @if (i < (config.maxDisplayItems ?? 2)) {
           <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-sm bg-primary/15 text-primary">
             {{ t.translate(opt.labelAr, opt.labelEn) }}
-            <button type="button" (click)="removeItem(opt, $event)" class="flex opacity-60 hover:opacity-100 transition-opacity">
-              <svg lucideX size="14" />
+            <button type="button" (click)="removeItem(opt, $event)" class="flex opacity-60 hover:opacity-100 transition-opacity" [attr.aria-label]="t.translate('إزالة', 'Remove') + ' ' + t.translate(opt.labelAr, opt.labelEn)">
+              <svg lucideX size="14" aria-hidden="true" />
             </button>
           </span>
       }
@@ -16,7 +16,7 @@
       <span class="text-sm opacity-50">+{{ selected().length - (config.maxDisplayItems ?? 2) }}</span>
     }
   }
-  <svg lucideChevronDown size="20" class="transition-transform duration-200 ms-auto" [class.rotate-180]="isOpen()" />
+  <svg lucideChevronDown size="20" class="transition-transform duration-200 ms-auto" [class.rotate-180]="isOpen()" aria-hidden="true" />
 </button>
 
 <ng-template #panel>
@@ -42,35 +42,68 @@
       />
 
       <ul class="overflow-y-auto flex-1">
-        @for (option of filteredOptions(); track option.value; let i = $index) {
-          <li>
-            <button
-              tabindex="-1"
-              type="button"
-              [id]="'multiselect-option-' + i"
-              role="option"
-              [attr.aria-selected]="isSelected(option)"
-              [disabled]="option.disabled"
-              [class.multiselect-option--active]="i === activeIndex()"
-              (click)="toggleSelect(option)"
-              class="w-full text-start px-3 py-2 cursor-pointer bg-transparent border-0 text-text hover:[background:var(--hover-bg)] hover:text-(--hover-text) disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
-            >
-              <span
-                class="inline-flex items-center justify-center w-4 h-4 rounded border text-xs transition-colors"
-                [class.border-border]="!isSelected(option)"
-                [class.bg-primary]="isSelected(option)"
-                [class.text-surface]="isSelected(option)"
-                [class.border-primary]="isSelected(option)"
+        @if (loading()) {
+          @for (_ of skeletonRows; track $index) {
+            <li class="px-3 py-2">
+              <div class="skeleton-line h-4 w-full rounded" [style.animation-delay]="$index * 0.1 + 's'"></div>
+            </li>
+          }
+        } @else {
+          @if (selectAll() && effectiveOptions().length > 0) {
+            <li>
+              <button
+                tabindex="-1"
+                type="button"
+                role="option"
+                [attr.aria-selected]="isAllSelected()"
+                (click)="toggleSelectAll()"
+                class="w-full text-start px-3 py-2 cursor-pointer bg-transparent border-0 text-text hover:[background:var(--hover-bg)] hover:text-(--hover-text) flex items-center gap-2 font-medium border-b border-border"
               >
-                @if (isSelected(option)) {
-                  <svg lucideCheck size="14" />
-                }
-              </span>
-              {{ t.translate(option.labelAr, option.labelEn) }}
-            </button>
-          </li>
-        } @empty {
-          <li class="px-3 py-2 text-sm text-text opacity-50">{{ noResultsText() }}</li>
+                <span
+                  class="inline-flex items-center justify-center w-4 h-4 rounded border text-xs transition-colors"
+                  [class.border-border]="!isAllSelected()"
+                  [class.bg-primary]="isAllSelected()"
+                  [class.text-surface]="isAllSelected()"
+                  [class.border-primary]="isAllSelected()"
+                >
+                  @if (isAllSelected()) {
+                    <svg lucideCheck size="14" aria-hidden="true" />
+                  }
+                </span>
+                {{ isAllSelected() ? t.translate('إلغاء تحديد الكل', 'Deselect All') : t.translate('تحديد الكل', 'Select All') }}
+              </button>
+            </li>
+          }
+          @for (option of filteredOptions(); track option.value; let i = $index) {
+            <li>
+              <button
+                tabindex="-1"
+                type="button"
+                [id]="'multiselect-option-' + i"
+                role="option"
+                [attr.aria-selected]="isSelected(option)"
+                [disabled]="option.disabled"
+                [class.multiselect-option--active]="i === activeIndex()"
+                (click)="toggleSelect(option)"
+                class="w-full text-start px-3 py-2 cursor-pointer bg-transparent border-0 text-text hover:[background:var(--hover-bg)] hover:text-(--hover-text) disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
+              >
+                <span
+                  class="inline-flex items-center justify-center w-4 h-4 rounded border text-xs transition-colors"
+                  [class.border-border]="!isSelected(option)"
+                  [class.bg-primary]="isSelected(option)"
+                  [class.text-surface]="isSelected(option)"
+                  [class.border-primary]="isSelected(option)"
+                >
+                  @if (isSelected(option)) {
+                    <svg lucideCheck size="14" aria-hidden="true" />
+                  }
+                </span>
+                {{ t.translate(option.labelAr, option.labelEn) }}
+              </button>
+            </li>
+          } @empty {
+            <li class="px-3 py-2 text-sm text-text opacity-50">{{ noResultsText() }}</li>
+          }
         }
       </ul>
     </div>

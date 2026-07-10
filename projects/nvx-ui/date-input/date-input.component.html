@@ -13,11 +13,16 @@
         [class.ring-red-500/20]="withError()"
         [class.opacity-40]="disabled()"
         [disabled]="disabled()"
+        [attr.aria-haspopup]="'dialog'"
+        [attr.aria-expanded]="isOpen()"
+        [attr.aria-invalid]="withError() ? 'true' : null"
+        [attr.aria-required]="required() || null"
+        [attr.aria-describedby]="errorId() || null"
         (click)="open()"
         (focus)="onFocus()"
         (blur)="onBlur()"
       >
-        <svg lucideCalendar size="16" class="text-text opacity-50 shrink-0" />
+        <svg lucideCalendar size="16" class="text-text opacity-50 shrink-0" aria-hidden="true" />
 
         <span class="flex-1 bg-transparent outline-none text-sm">
           @if (displayText()) {
@@ -26,6 +31,12 @@
             <span class="opacity-40">{{ placeholder() || t.translate('اختر تاريخ', 'Pick a date') }}</span>
           }
         </span>
+
+        @if (clearable() && selectedDate()) {
+          <button type="button" (click)="clear($event)" tabindex="-1" class="flex text-text opacity-50 hover:opacity-100 transition-opacity shrink-0" [attr.aria-label]="t.translate('مسح', 'Clear')">
+            <svg lucideX size="16" aria-hidden="true" />
+          </button>
+        }
       </button>
 
       @if (hint()) {
@@ -44,27 +55,27 @@
         @switch (viewMode()) {
           @case ('calendar') {
             <div class="flex items-center justify-between mb-4">
-              <button type="button" (click)="navPrev()" class="p-1 rounded hover:bg-hover-bg transition-colors">
-                <svg lucideChevronLeft size="18" class="text-text" [class.rotate-180]="t.isRtl()" />
+              <button type="button" (click)="navPrev()" [attr.aria-label]="t.translate('السابق', 'Previous')" class="p-1 rounded hover:bg-hover-bg transition-colors">
+                <svg lucideChevronLeft size="18" class="text-text" [class.rotate-180]="t.isRtl()" aria-hidden="true" />
               </button>
 
               <div class="flex items-center gap-2 text-sm font-semibold">
-                <button type="button" (click)="showMonthPanel()" class="hover:text-primary transition-colors">
+                <button type="button" (click)="showMonthPanel()" [attr.aria-label]="t.translate('اختيار شهر', 'Select month')" class="hover:text-primary transition-colors">
                   {{ monthName() }}
                 </button>
-                <button type="button" (click)="showYearPanel()" class="hover:text-primary transition-colors">
+                <button type="button" (click)="showYearPanel()" [attr.aria-label]="t.translate('اختيار سنة', 'Select year')" class="hover:text-primary transition-colors">
                   {{ viewYear() }}
                 </button>
               </div>
 
-              <button type="button" (click)="navNext()" class="p-1 rounded hover:bg-hover-bg transition-colors">
-                <svg lucideChevronRight size="18" class="text-text" [class.rotate-180]="t.isRtl()" />
+              <button type="button" (click)="navNext()" [attr.aria-label]="t.translate('التالي', 'Next')" class="p-1 rounded hover:bg-hover-bg transition-colors">
+                <svg lucideChevronRight size="18" class="text-text" [class.rotate-180]="t.isRtl()" aria-hidden="true" />
               </button>
             </div>
 
             <div class="grid grid-cols-7 gap-1 mb-2">
               @for (day of dayHeaders(); track $index) {
-                <div class="text-center text-xs font-medium text-text/50 py-1">{{ day }}</div>
+                <div role="columnheader" class="text-center text-xs font-medium text-text/50 py-1" aria-hidden="true">{{ day }}</div>
               }
             </div>
 
@@ -79,6 +90,9 @@
                 <button
                   type="button"
                   role="gridcell"
+                  [attr.aria-label]="cell.date.toLocaleDateString(t.isRtl() ? 'ar-EG' : 'en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })"
+                  [attr.aria-selected]="cell.isSelected"
+                  [attr.aria-disabled]="cell.isDisabled || null"
                   class="flex items-center justify-center w-9 h-9 rounded text-sm transition-colors"
                   [class.text-text]="cell.isCurrentMonth"
                   [class.text-text/30]="!cell.isCurrentMonth || cell.isDisabled"
@@ -103,6 +117,7 @@
             <button
               type="button"
               (click)="selectToday()"
+              [attr.aria-label]="t.translate('اختيار تاريخ اليوم', 'Select today\'s date')"
               class="w-full py-1.5 rounded text-sm font-medium text-primary hover:bg-hover-bg transition-colors"
             >
               {{ t.translate('اليوم', 'Today') }}
@@ -111,16 +126,16 @@
 
           @case ('month') {
             <div class="flex items-center justify-between mb-4">
-              <button type="button" (click)="navPrev()" class="p-1 rounded hover:bg-hover-bg transition-colors">
-                <svg lucideChevronLeft size="18" class="text-text" [class.rotate-180]="t.isRtl()" />
+              <button type="button" (click)="navPrev()" [attr.aria-label]="t.translate('السابق', 'Previous')" class="p-1 rounded hover:bg-hover-bg transition-colors">
+                <svg lucideChevronLeft size="18" class="text-text" [class.rotate-180]="t.isRtl()" aria-hidden="true" />
               </button>
 
               <div class="text-sm font-semibold">
                 {{ viewYear() }}
               </div>
 
-              <button type="button" (click)="navNext()" class="p-1 rounded hover:bg-hover-bg transition-colors">
-                <svg lucideChevronRight size="18" class="text-text" [class.rotate-180]="t.isRtl()" />
+              <button type="button" (click)="navNext()" [attr.aria-label]="t.translate('التالي', 'Next')" class="p-1 rounded hover:bg-hover-bg transition-colors">
+                <svg lucideChevronRight size="18" class="text-text" [class.rotate-180]="t.isRtl()" aria-hidden="true" />
               </button>
             </div>
 
@@ -141,16 +156,16 @@
 
           @case ('year') {
             <div class="flex items-center justify-between mb-4">
-              <button type="button" (click)="navPrev()" class="p-1 rounded hover:bg-hover-bg transition-colors">
-                <svg lucideChevronLeft size="18" class="text-text" [class.rotate-180]="t.isRtl()" />
+              <button type="button" (click)="navPrev()" [attr.aria-label]="t.translate('السابق', 'Previous')" class="p-1 rounded hover:bg-hover-bg transition-colors">
+                <svg lucideChevronLeft size="18" class="text-text" [class.rotate-180]="t.isRtl()" aria-hidden="true" />
               </button>
 
               <div class="text-sm font-semibold">
                 {{ yearRangeLabel() }}
               </div>
 
-              <button type="button" (click)="navNext()" class="p-1 rounded hover:bg-hover-bg transition-colors">
-                <svg lucideChevronRight size="18" class="text-text" [class.rotate-180]="t.isRtl()" />
+              <button type="button" (click)="navNext()" [attr.aria-label]="t.translate('التالي', 'Next')" class="p-1 rounded hover:bg-hover-bg transition-colors">
+                <svg lucideChevronRight size="18" class="text-text" [class.rotate-180]="t.isRtl()" aria-hidden="true" />
               </button>
             </div>
 

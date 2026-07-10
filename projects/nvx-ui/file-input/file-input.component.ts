@@ -1,7 +1,7 @@
-import { Component, input, signal, forwardRef, ChangeDetectionStrategy, computed } from '@angular/core';
+import { Component, input, signal, forwardRef, ChangeDetectionStrategy, computed, inject } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { LucideUpload, LucideX, LucideImage } from '@lucide/angular';
-import { CvaBase } from 'nvx-ui/core';
+import { CvaBase, TranslationService } from 'nvx-ui/core';
 
 @Component({
   selector: 'app-file-input',
@@ -15,6 +15,8 @@ import { CvaBase } from 'nvx-ui/core';
   ],
 })
 export class FileInputComponent extends CvaBase<File | null> {
+  protected readonly t = inject(TranslationService);
+
   /** Comma-separated list of accepted MIME types (maps to the native `<input accept>` attribute). */
   readonly accept = input<string>();
 

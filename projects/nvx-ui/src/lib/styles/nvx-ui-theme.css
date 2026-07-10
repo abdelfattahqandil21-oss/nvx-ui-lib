@@ -40,3 +40,14 @@
 }
 .panel-enter { animation: panel-enter 200ms ease-out; }
 .panel-leave { animation: panel-leave 150ms ease-in; }
+
+@media (prefers-reduced-motion: reduce) {
+  .error-enter,
+  .error-leave,
+  .panel-enter,
+  .panel-leave,
+  .dropdown-enter,
+  .multiselect-enter {
+    animation: none;
+  }
+}

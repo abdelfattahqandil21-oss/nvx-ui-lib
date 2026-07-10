@@ -12,6 +12,8 @@ export abstract class CvaBase<T> implements ControlValueAccessor {
   readonly hint = input<string>();
   readonly hostDisabled = input(false, { alias: 'disabled' });
   readonly withError = input(false);
+  readonly errorId = input<string>();
+  readonly required = input(false);
   readonly blurred = output<void>();
   readonly focusedChange = output<boolean>();
 

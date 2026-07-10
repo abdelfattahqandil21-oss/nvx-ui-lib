@@ -19,3 +19,6 @@ export type { DropdownOption, DropdownTransform } from './dropdown.types';
 
 export { MULTISELECT_CONFIG } from './multiselect.tokens';
 export type { MultiselectConfig } from './multiselect.tokens';
+
+export { AUTOCOMPLETE_CONFIG } from './autocomplete.tokens';
+export type { AutocompleteConfig } from './autocomplete.tokens';
